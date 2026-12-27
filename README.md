@@ -29,6 +29,20 @@ flowchart LR
 4. A direct WebRTC connection is set up. Each device remembers ("pins") the other one and ignores
    everyone else from then on.
 
+## How to use
+
+1. **Baby device:** open the site, choose "Babygerät", tap "Starten" and allow camera and microphone.
+2. **Parent device:** scan the QR code with the normal camera app, or open the link on a computer.
+   Tap "Verbinden".
+3. Tap "Alarm testen" once and check the volume.
+4. Put the baby device on a charger, point it at the baby and tap "Bildschirm abdunkeln".
+
+After a reload or restart, one tap on "Starten" or "Verbinden" is enough. To pair another device, use
+"Kopplung verwalten" on the start page.
+
+**iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
+pairing link and paste it into the Home Screen app instead.
+
 ## Privacy model
 
 - Media is never relayed through or stored on any server. There is deliberately no TURN server.

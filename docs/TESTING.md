@@ -2,6 +2,13 @@
 
 Automated: `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`.
 
+The e2e tests run the production build in Chromium with a fake camera, a fake microphone and an
+in-memory Nostr relay. To use the real public relays instead:
+
+```bash
+E2E_REAL_RELAYS=1 npm run test:e2e
+```
+
 Real devices cannot be covered by automation. Each iteration below has a manual checklist. Unchecked
 means **not verified yet**.
 
@@ -9,3 +16,25 @@ means **not verified yet**.
 
 - [ ] The GitHub Pages site loads and shows the placeholder.
 - [ ] The browser console shows no CSP errors.
+
+## Iteration 1: MVP
+
+Automated: pairing, streaming, loss alarm after a closed and after a frozen baby page, reconnection
+without new pairing, foreign devices, second parent tab, pairing reset, denied permissions, CSP.
+
+Manual, with a baby iPhone (iOS 18.4+) and a desktop browser unless noted:
+
+- [ ] Same Wi-Fi: scan the QR code, connect, see and hear the baby device within about 10 s.
+- [ ] Parent on mobile data. Note the carrier and whether a connection is possible (no TURN).
+- [ ] Parent on an iPhone in Safari, and as a Home Screen app (paste the link).
+- [ ] Sound is audible on an iPhone parent, also with the ring switch on silent.
+- [ ] The test alarm is loud enough in the next room.
+- [ ] Overnight run of 8 hours, baby iPhone on a charger. Note drop-outs, temperature, false alarms.
+- [ ] Lock the baby iPhone: the parent raises the alarm. Unlock: it reconnects without a tap.
+- [ ] Lock the parent iPhone: note what happens. Expected: no alarm while locked.
+- [ ] Turn off Wi-Fi on the baby device for 1 minute, then on: alarm, then reconnection.
+- [ ] The same on the parent device.
+- [ ] Phone call or Siri on the baby iPhone: camera and microphone come back afterwards.
+- [ ] Switch the camera while connected. The picture and the sound continue.
+- [ ] Dim screen: the screen stays on, a tap wakes it.
+- [ ] Parent in desktop Safari and Firefox: picture, sound and alarm work.

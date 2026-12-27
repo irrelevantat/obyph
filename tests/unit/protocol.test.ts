@@ -1,0 +1,29 @@
+import { expect, test } from 'vitest'
+import { encode, parseMessage, type Message } from '../../src/protocol'
+
+test.each<Message>([
+  { type: 'hello', role: 'baby', seen: false },
+  { type: 'hb', level: 42, mic: true, camera: false },
+])('round trip of $type', (message) => {
+  expect(parseMessage(JSON.parse(JSON.stringify(encode(message))))).toEqual(message)
+})
+
+test.each([
+  null,
+  'hb',
+  [],
+  {},
+  { v: 2, type: 'hb', level: 1, mic: true, camera: true },
+  { v: 1, type: 'unknown' },
+  { v: 1, type: 'constructor' },
+  { v: 1, type: 'hb' },
+  { v: 1, type: 'hb', level: 101, mic: true, camera: true },
+  { v: 1, type: 'hb', level: NaN, mic: true, camera: true },
+  { v: 1, type: 'hb', level: '1', mic: true, camera: true },
+  { v: 1, type: 'hello', role: 'admin', seen: true },
+])('drops malformed message %j', (data) => expect(parseMessage(data)).toBeNull())
+
+test('strips unknown fields', () => {
+  const data = { v: 1, type: 'hello', role: 'baby', seen: true, extra: 'x' }
+  expect(parseMessage(data)).toEqual({ type: 'hello', role: 'baby', seen: true })
+})
