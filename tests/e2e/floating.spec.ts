@@ -172,3 +172,17 @@ test('a refused window is explained, and a missing API leaves no button', async 
   await expectLive(parent)
   await expect(parent.getByRole('button', { name: /Kleines Fenster/ })).toBeHidden()
 })
+
+test('the motion alarm keeps watching while the picture floats', async ({ devices }) => {
+  // The fake camera moves all the time.
+  const { parent } = await pairedDevices(devices)
+  await openWindow(parent)
+  await openTray(parent, 'Alarm')
+  await parent.getByLabel('Alarm bei Bewegung').check()
+  await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
+  await expect(parent.getByRole('alertdialog')).toHaveAttribute('data-kind', 'motion')
+  await expect.poll(() => kind(parent)).toBe('video')
+  await expectMoving(parent)
+  await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
+  await expectLive(parent)
+})
