@@ -1,0 +1,187 @@
+/* Design tokens of the obyph design system. docs/DESIGN.md says when to use which. */
+@font-face {
+  font-family: 'Gabarito';
+  src: url('../fonts/Gabarito-Variable.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('../fonts/AtkinsonHyperlegibleNext-Variable.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+:root,
+[data-theme='night'] {
+  color-scheme: dark;
+  --ground: #180a13;
+  --block: #2a1521;
+  --block-sunk: #0f050b;
+  --ink: #f7e4cf;
+  --ink-soft: #cbaea3;
+  --line: #8f6d77;
+  --go: #f0a56f;
+  --on-go: #2b1021;
+  --door-baby: #4d2b41;
+  --focus: #ffd97a;
+  --watch: #35401a;
+  --on-watch: #dfeb9f;
+  --wait: #54400f;
+  --on-wait: #ffe08a;
+  --loud: #ff8b4a;
+  --on-loud: #2b1021;
+  --loud-flash: #ffd97a;
+  --loud-bar: #ff8b4a;
+  --lost: #c4183a;
+  --on-lost: #fff3e4;
+  --lost-flash: #6d0a1e;
+  --stage: #000000;
+  --on-stage: #f7e4cf;
+  --sleep-ink: #bf5b41;
+  --code-paper: #ffffff;
+  --code-ink: #000000;
+}
+
+[data-theme='day'] {
+  color-scheme: light;
+  --ground: #edf0da;
+  --block: #fbfcf3;
+  --block-sunk: #dfe4c6;
+  --ink: #2b1021;
+  --ink-soft: #654657;
+  --line: #86697b;
+  --go: #2b1021;
+  --on-go: #edf0da;
+  --door-baby: #e6b8c5;
+  --focus: #2b1021;
+  --watch: #b9cf62;
+  --on-watch: #2b1021;
+  --wait: #f7ce55;
+  --on-wait: #2b1021;
+  --loud: #ff8b4a;
+  --on-loud: #2b1021;
+  --loud-flash: #ffd97a;
+  --loud-bar: #b8440a;
+  --lost: #b5122e;
+  --on-lost: #fff3e4;
+  --lost-flash: #6d0a1e;
+  --stage: #000000;
+  --on-stage: #f7e4cf;
+  --sleep-ink: #bf5b41;
+  --code-paper: #ffffff;
+  --code-ink: #000000;
+}
+
+[data-theme='red'] {
+  color-scheme: dark;
+  --ground: #080000;
+  --block: #1c0300;
+  --block-sunk: #000000;
+  --ink: #ff6a4a;
+  --ink-soft: #e8492b;
+  --line: #b8361c;
+  --go: #ff6a4a;
+  --on-go: #080000;
+  --door-baby: #380700;
+  --focus: #ffa18c;
+  --watch: #2b0400;
+  --on-watch: #ff6a4a;
+  --wait: #460900;
+  --on-wait: #ff8a70;
+  --loud: #ff6a4a;
+  --on-loud: #080000;
+  --loud-flash: #ffa18c;
+  --loud-bar: #ffa18c;
+  --lost: #ff4a2b;
+  --on-lost: #080000;
+  --lost-flash: #ff8a70;
+  --stage: #000000;
+  --on-stage: #ff6a4a;
+  --sleep-ink: #d9432a;
+  --code-paper: #ffffff;
+  --code-ink: #000000;
+}
+
+/* Until the script has chosen a theme, only the background matters. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --ground: #edf0da;
+  }
+}
+
+:root {
+  --font-display: 'Gabarito', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --joint: 4px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --touch: 60px;
+  --radius-control: 10px;
+  --radius-block: 24px;
+  --radius-round: 999px;
+}
+
+.alarm {
+  font-family: var(--font-display);
+  font-size: 72px;
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.state {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.block-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.body {
+  font-family: var(--font-text);
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.action {
+  font-family: var(--font-text);
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.label {
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.note {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 400;
+}

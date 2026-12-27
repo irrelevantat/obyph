@@ -1,5 +1,6 @@
 import { resumeAudio, unlockAudio, useLoudPlayback } from '../audio'
 import {
+  FRESH_MS,
   LOSS_SECONDS,
   NOISE_LEVEL,
   NOISE_PAUSE_MS,
@@ -7,30 +8,43 @@ import {
   SLOW_CONNECT_MS,
 } from '../config'
 import { t } from '../i18n'
+import { LoudnessHistory } from '../loudness'
 import { FilteredView } from '../media/night/view'
+import type { Quality } from '../media/quality'
 import { NoiseDetector } from '../noise'
 import { mergePairing, parseLink, type Pairing } from '../pairing'
+import type { BabyState } from '../protocol'
 import { PartnerLink } from '../room'
-import { StatsReader } from '../stats'
+import { StatsReader, type LinkQuality } from '../stats'
 import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
+import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
 import { AlarmOverlay } from './alarm-overlay'
 import {
   button,
-  disclosure,
-  h,
-  levelMeter,
-  noop,
+  choice,
+  field,
+  linkButton,
+  note,
   notice,
-  select,
+  screenName,
   slider,
   toggle,
+  topBar,
+  tray,
 } from './components'
-import { nightLab } from './night-lab'
+import { darkRoom, limitBrightening } from './dark-room'
+import { h, noop } from './dom'
+import { nightLab, type NightChange } from './night-lab'
+import { readyScreen } from './ready'
+import { useTheme } from './theme'
+import { soundStrip, stage, stateBlock, type StateView } from './watching'
 
 const CHECK_MS = 250
 const STATS_MS = 1000
+
+const QUALITIES: readonly Quality[] = ['audio', 'low', 'medium', 'high']
 
 const formatDuration = (ms: number): string => {
   const seconds = Math.floor(ms / 1000)
@@ -44,42 +58,70 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     endSession()
     endSession = noop
     const pairing = loadPairing('parent')
+    if (pairing) showReady(pairing)
+    else showLinkForm()
+  }
+
+  const showReady = (pairing: Pairing) => {
+    const alarm = new AlarmOverlay()
+    endSession = () => alarm.close()
+    const start = () => {
+      endSession()
+      endSession = startSession(pairing)
+    }
     root.replaceChildren(
-      button(t.back, goHome, 'link'),
-      h('h1', {}, t.home.parent),
-      ...(pairing ? connectView(pairing) : [linkForm()]),
-      h('p', { className: 'hint' }, t.common.foreground),
+      readyScreen(
+        {
+          place: 'parent',
+          title: t.parent.readyTitle,
+          text: t.parent.ready,
+          goHome,
+          actions: [
+            button({
+              label: t.parent.testAlarm,
+              wide: true,
+              onClick: () => {
+                useLoudPlayback()
+                alarm.open('test')
+              },
+            }),
+            button({ label: t.parent.connect, kind: 'go', wide: true, onClick: start }),
+          ],
+        },
+        notice('plain', t.common.foreground).element,
+      ),
+      alarm.element,
     )
   }
 
-  const connectView = (pairing: Pairing): HTMLElement[] => [
-    h('p', {}, t.parent.ready),
-    button(t.parent.connect, () => (endSession = startSession(pairing)), 'primary'),
-  ]
-
   // Needed for Home Screen apps on iOS: links always open in Safari, which has separate storage.
-  const linkForm = (): HTMLElement => {
-    const problem = notice('error')
-    const input = h('input', { type: 'url', autocomplete: 'off', spellcheck: false })
+  const showLinkForm = () => {
     const save = () => {
-      const pairing = parseLink(input.value)
+      const pairing = parseLink(link.input.value)
       if (!pairing) {
-        problem.set(t.parent.linkInvalid)
+        link.setError(t.parent.linkInvalid)
         return
       }
       savePairing('parent', mergePairing(loadPairing('parent'), pairing))
       showStart()
     }
-    input.onkeydown = ({ key }) => {
-      if (key === 'Enter') save()
-    }
-    return h(
-      'div',
-      {},
-      h('p', {}, t.parent.needLink),
-      h('label', { className: 'field' }, t.parent.linkLabel, input),
-      problem.element,
-      button(t.parent.linkSave, save, 'primary'),
+    const link = field({
+      label: t.parent.linkLabel,
+      type: 'url',
+      placeholder: t.parent.linkPlaceholder,
+      onEnter: save,
+    })
+    root.replaceChildren(
+      readyScreen(
+        {
+          place: 'parent',
+          title: t.parent.linkTitle,
+          text: t.parent.needLink,
+          goHome,
+          actions: [button({ label: t.parent.linkSave, kind: 'go', wide: true, onClick: save })],
+        },
+        link.element,
+      ),
     )
   }
 
@@ -87,104 +129,159 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
   const startSession = (pairing: Pairing): (() => void) => {
     useLoudPlayback()
     const context = unlockAudio()
+    saveSettings({ place: 'parent' })
     const settings = loadSettings()
+    limitBrightening(settings)
     const change = (update: Partial<Settings>) => {
       Object.assign(settings, update)
       saveSettings(update)
     }
+    useTheme(settings.theme)
+
     const watchdog = new Watchdog(settings.lossSeconds * 1000)
     const noise = new NoiseDetector(settings.noiseLevel, settings.noiseSeconds * 1000)
+    const history = new LoudnessHistory()
     const alarm = new AlarmOverlay((kind) => {
       if (kind === 'noise') noise.pause(performance.now(), NOISE_PAUSE_MS)
+      showState()
     })
-    const status = notice('status')
-    const problem = notice('error')
-    const deviceProblem = notice('warning')
-    const wakeNotice = notice('warning')
-    const identityNotice = notice('warning')
-    const level = levelMeter(t.common.level)
-    level.setThreshold(settings.noiseLevel)
     let disposed = false
-    let micOk = true
     let slowTimer = 0
-    let lostSince: number | null = null
     let stats = new StatsReader()
+    /** Time and loudness of the last heartbeat with a working microphone. */
+    let lastBeat: number | null = null
+    let level = 0
+    let micOk = true
+    let cameraOk = true
+    /** Start of the current outage. Stays null until the monitoring was active once. */
+    let lostSince: number | null = null
+    let soundBlocked = false
+
+    const state = stateBlock()
+    const linkProblem = notice('lost')
+    const slow = notice('wait')
+    const cameraProblem = notice('wait')
+    const viewProblem = notice('wait')
+    const wakeNotice = notice('wait')
+    const identityNotice = notice('wait')
 
     const video = h('video', {
-      className: 'live stale',
       autoplay: true,
       playsInline: true,
       ariaLabel: t.parent.video,
       // Playing a silent stream inside the tap allows this element to play sound later on.
       srcObject: context.createMediaStreamDestination().stream,
     })
-    const view = new FilteredView(video, () => problem.set(t.night.viewFailed))
-    const lab = nightLab(settings, (update) => {
-      change(update)
-      if (update.view) view.set(update.view)
-      if (update.night) link.send({ type: 'setNight', night: update.night })
-      if (update.light) link.send({ type: 'setLight', light: update.light })
-    })
-    const placeholder = h('p', { className: 'placeholder', hidden: true }, t.parent.audioOnly)
-    const applied = notice('muted')
-    const linkQuality = notice('muted link-quality', false)
-    const lostFor = notice('muted', false)
-    const retry = button(t.parent.retry, () => link.reconnect())
-    retry.hidden = true
-    const showQuality = () => {
-      const audioOnly = settings.quality === 'audio'
-      placeholder.hidden = !audioOnly
-      video.classList.toggle('off', audioOnly)
-      if (audioOnly) view.stop()
+    const view = new FilteredView(video, () => viewProblem.set(t.dark.viewFailed))
+    const picture = stage(video, view.canvas)
+    const showView = () => {
+      if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)
+      if (!settings.view.on) viewProblem.set(null)
     }
-    const enableSound = button(t.parent.enableSound, () => play(), 'primary')
-    enableSound.hidden = true
+
+    const retry = button({ label: t.parent.retry, onClick: () => link.reconnect() })
+    const enableSound = button({ label: t.parent.enableSound, onClick: () => play() })
     const play = () => {
       resumeAudio()
       void video.play().then(
-        () => (enableSound.hidden = true),
+        () => {
+          soundBlocked = false
+          showState()
+        },
         (error: unknown) => {
           // AbortError only means that a new stream replaced the old one.
           if (error instanceof DOMException && error.name === 'NotAllowedError') {
-            enableSound.hidden = false
+            soundBlocked = true
+            showState()
           }
         },
       )
     }
 
-    const showConnecting = (text: string) => {
-      status.set(text)
-      status.element.classList.remove('ok')
-      video.classList.add('stale')
-      level.set(0)
-      deviceProblem.set(null)
+    const strip = soundStrip({
+      ...NOISE_LEVEL,
+      label: t.parent.sounds,
+      limitLabel: t.parent.limit,
+      from: t.parent.from,
+      to: t.parent.to,
+      limit: settings.noiseLevel,
+      onLimit: (noiseLevel) => {
+        noise.threshold = noiseLevel
+        change({ noiseLevel })
+        showAlarmValue()
+        showState()
+      },
+    })
+
+    const describe = (now: number): StateView => {
+      if (link.connected && !micOk) {
+        return { state: 'lost', word: t.parent.lost, detail: t.parent.noMic }
+      }
+      if (lostSince !== null) {
+        const detail = t.parent.lostFor(formatDuration(Date.now() - lostSince))
+        return { state: 'lost', word: t.parent.lost, detail, action: retry }
+      }
+      if (lastBeat === null) {
+        return { state: 'wait', word: t.parent.connecting, detail: t.parent.notActive }
+      }
+      const age = now - lastBeat
+      const lastSignal = t.parent.lastSignal(Math.max(1, Math.round(age / 1000)))
+      // Not an alarm yet, but no reason to claim that all is quiet either.
+      if (age > FRESH_MS) return { state: 'wait', word: t.parent.late, detail: lastSignal }
+      if (soundBlocked) {
+        const { muted, mutedDetail } = t.parent
+        return { state: 'wait', word: muted, detail: mutedDetail, action: enableSound }
+      }
+      const loud = level >= noise.threshold
+      const pause = settings.noiseAlarm ? Math.ceil(noise.pausedFor(now) / 1000) : 0
+      const detail = loud ? t.parent.loudDetail(level, noise.threshold) : lastSignal
+      return {
+        state: loud ? 'loud' : 'watch',
+        word: loud ? t.parent.loud : t.parent.quiet,
+        detail: pause > 0 ? `${detail} ${t.parent.paused(pause)}` : detail,
+      }
+    }
+
+    const showState = () => {
+      const now = performance.now()
+      state.set(describe(now))
+      const fresh = link.connected && lastBeat !== null && now - lastBeat <= FRESH_MS
+      const micOnly = link.connected && !micOk
+      // Without a signal the strip gives way to the action that helps.
+      strip.element.hidden = lastBeat === null || lostSince !== null
+      if (lastBeat === null && lostSince === null && !micOnly) {
+        picture.set('waiting', t.common.noPictureYet)
+      } else if (!fresh && !micOnly) picture.set('stale', t.common.noPicture)
+      else if (settings.quality === 'audio') picture.set('audio', t.common.audioOnly)
+      else if (cameraOk) picture.set('live', t.parent.live)
+      else picture.set('stale', t.common.noPicture)
+    }
+    const showSounds = () => strip.set(history.values(performance.now()), t.parent.soundNow(level))
+
+    const waitForPartner = () => {
+      cameraProblem.set(null)
       clearTimeout(slowTimer)
-      slowTimer = window.setTimeout(() => problem.set(t.common.slow), SLOW_CONNECT_MS)
+      slowTimer = window.setTimeout(() => slow.set(t.common.slow), SLOW_CONNECT_MS)
+      showState()
     }
 
     const raiseLoss = () => {
       if (link.connected && !micOk) {
-        status.set(t.parent.noMic)
-        status.element.classList.remove('ok')
         alarm.open('loss', t.parent.noMic)
+        showState()
         return
       }
-      showConnecting(t.parent.lost)
-      lostSince = Date.now()
-      retry.hidden = false
+      lostSince ??= Date.now()
+      waitForPartner()
       alarm.open('loss')
     }
 
     const showConnected = () => {
       clearTimeout(slowTimer)
-      status.set(t.parent.connected)
-      status.element.classList.add('ok')
-      problem.set(null)
+      linkProblem.set(null)
+      slow.set(null)
       lostSince = null
-      lostFor.set(null)
-      retry.hidden = true
-      video.classList.remove('stale')
       alarm.markRecovered()
     }
 
@@ -196,31 +293,41 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       },
       onDisconnected: () => {
         if (disposed) return
+        micOk = true
+        if (lastBeat !== null) lostSince ??= Date.now()
         if (watchdog.trip()) raiseLoss()
-        else showConnecting(t.parent.lost)
+        else waitForPartner()
       },
       onMessage: (message) => {
         if (message.type === 'caps') lab.setCaps(message.caps)
         if (message.type === 'state') {
           lab.setState(message.state)
-          const { width, height, frameRate, maxBitrate, error } = message.state
-          const kbps = Math.round(maxBitrate / 1000)
-          if (error) applied.set(t.parent.applyError(error))
-          else if (message.state.quality === 'audio') applied.set(t.parent.audioOnly)
-          else applied.set(t.parent.applied(width, height, frameRate, kbps))
+          dark.setState(message.state)
+          showApplied(message.state)
         }
         if (message.type !== 'hb') return
-        level.set(message.level)
         micOk = message.mic
-        if (!message.mic) deviceProblem.set(t.parent.noMic)
-        else deviceProblem.set(message.camera ? null : t.parent.noCamera)
+        cameraOk = message.camera
+        cameraProblem.set(message.mic && !message.camera ? t.parent.noCamera : null)
         // A connection without sound protects nobody, so it does not count as a sign of life.
-        if (!message.mic) return
+        if (!message.mic) {
+          showState()
+          return
+        }
+        const now = performance.now()
         if (!watchdog.armed) showConnected()
-        watchdog.beat(performance.now())
-        const loud = noise.push(message.level, performance.now())
+        watchdog.beat(now)
+        lastBeat = now
+        level = message.level
+        history.push(level, now)
+        showSounds()
+        showState()
+        state.beat()
+        const loud = noise.push(level, now)
         // A running alarm is not replaced. The loss alarm matters more.
-        if (loud && settings.noiseAlarm && !alarm.active) alarm.open('noise')
+        if (loud && settings.noiseAlarm && !alarm.active) {
+          alarm.open('noise', t.alarm.noiseHint(level, noise.threshold))
+        }
       },
       onStream: (stream) => {
         video.srcObject = stream
@@ -230,29 +337,148 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       onTemporaryIdentity: () => identityNotice.set(t.common.noIdentity),
       onError: (code) => {
         const text = t.linkErrors[code]
-        if (text && !link.connected) problem.set(text)
+        if (text && !link.connected) linkProblem.set(text)
       },
     })
 
+    const changeLabels = { openLabel: t.common.change, closeLabel: t.common.done }
+
+    const alarmTray = tray(
+      { title: t.parent.alarm, ...changeLabels },
+      toggle({
+        label: t.parent.noiseAlarm,
+        hint: t.parent.noiseHint,
+        checked: settings.noiseAlarm,
+        onChange: (noiseAlarm) => {
+          change({ noiseAlarm })
+          showAlarmValue()
+        },
+      }),
+      slider({
+        ...NOISE_SECONDS,
+        label: t.parent.noiseSeconds,
+        value: settings.noiseSeconds,
+        format: t.parent.seconds,
+        onInput: (noiseSeconds) => {
+          noise.minDurationMs = noiseSeconds * 1000
+          change({ noiseSeconds })
+        },
+      }),
+      note(t.parent.pauseHint).element,
+      slider({
+        ...LOSS_SECONDS,
+        label: t.parent.lossSeconds,
+        value: settings.lossSeconds,
+        format: t.parent.seconds,
+        onInput: (lossSeconds) => {
+          watchdog.timeoutMs = lossSeconds * 1000
+          change({ lossSeconds })
+          showAlarmValue()
+        },
+      }),
+      button({ label: t.parent.testAlarm, onClick: () => alarm.open('test') }),
+    )
+    const showAlarmValue = () => {
+      const { noiseAlarm, noiseLevel, lossSeconds } = settings
+      alarmTray.setValue(t.parent.alarmValue(noiseAlarm ? noiseLevel : null, lossSeconds))
+    }
+
+    const applyProblem = notice('wait')
+    const pictureTray = tray(
+      { title: t.parent.picture, ...changeLabels },
+      choice({
+        label: t.parent.quality,
+        options: QUALITIES.map((value) => {
+          const { label, frameRate } = t.parent.qualities[value]
+          return { value, label, ...(frameRate > 0 && { hint: t.parent.frameRate(frameRate) }) }
+        }),
+        value: settings.quality,
+        onChange: (quality) => {
+          change({ quality })
+          showPictureValue()
+          showView()
+          showState()
+          link.send({ type: 'setQuality', quality })
+        },
+      }),
+      applyProblem.element,
+    )
+    const showPictureValue = () => {
+      const { label, frameRate } = t.parent.qualities[settings.quality]
+      pictureTray.setValue(t.parent.pictureValue(label, frameRate))
+    }
+
+    const changeNight = (update: NightChange) => {
+      change(update)
+      if (update.view) showView()
+      if (update.night) link.send({ type: 'setNight', night: update.night })
+      if (update.light) link.send({ type: 'setLight', light: update.light })
+      dark.refresh()
+      lab.refresh()
+      showTechValue()
+    }
+    const lab = nightLab(settings, changeNight)
+    const dark = darkRoom(settings, changeNight)
+
+    const displayTray = tray(
+      { title: t.parent.display, ...changeLabels },
+      choice({
+        label: t.parent.theme,
+        options: THEMES.map((value) => ({ value, label: t.parent.themes[value] })),
+        value: settings.theme,
+        onChange: (theme) => {
+          change({ theme })
+          useTheme(theme)
+          displayTray.setValue(t.parent.themes[theme])
+        },
+      }),
+      note(t.parent.themeHint).element,
+    )
+    displayTray.setValue(t.parent.themes[settings.theme])
+
+    const linkValues = note()
+    const applied = note()
+    let linkQuality: LinkQuality | null = null
+    const techTray = tray(
+      { title: t.parent.tech, openLabel: t.common.show, closeLabel: t.common.hide },
+      linkValues.element,
+      applied.element,
+      ...lab.elements,
+    )
+    const showTechValue = () =>
+      techTray.setValue(t.parent.techValue(linkQuality, lab.activeNames()))
+    const showApplied = ({ quality, width, height, frameRate, maxBitrate, error }: BabyState) => {
+      applyProblem.set(error ? t.parent.applyError(error) : null)
+      applied.set(
+        quality === 'audio'
+          ? t.parent.appliedAudio
+          : t.parent.applied(width, height, frameRate, Math.round(maxBitrate / 1000)),
+      )
+    }
+
     const checker = window.setInterval(() => {
       if (watchdog.expired(performance.now())) raiseLoss()
+      else showState()
     }, CHECK_MS)
 
     const statsTimer = window.setInterval(() => {
-      if (lostSince) lostFor.set(t.parent.lostFor(formatDuration(Date.now() - lostSince)))
+      showSounds()
       const { connection } = link
       if (!connection) {
         stats = new StatsReader()
+        linkQuality = null
         lab.setReceived(null)
-        linkQuality.set(null)
+        linkValues.set(null)
+        showTechValue()
         return
       }
       void connection.getStats().then(
         (report) => {
           const { video: received, rtt, loss, quality } = stats.read(report.values())
+          linkQuality = quality
           lab.setReceived(received)
-          linkQuality.set(t.parent.link(quality, rtt, loss))
-          linkQuality.element.dataset.quality = quality
+          linkValues.set(t.parent.link(rtt, loss))
+          showTechValue()
         },
         () => undefined,
       )
@@ -262,73 +488,47 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     wakeLock.start()
 
     root.replaceChildren(
-      h('h1', {}, t.home.parent),
-      status.element,
-      lostFor.element,
-      retry,
-      deviceProblem.element,
-      problem.element,
-      wakeNotice.element,
-      identityNotice.element,
-      h('div', { className: 'stage' }, video, view.canvas, placeholder),
-      lab.summary,
-      enableSound,
-      linkQuality.element,
-      level.element,
-      disclosure(
-        t.parent.qualitySettings,
-        select(t.parent.quality, t.parent.qualities, settings.quality, (quality) => {
-          change({ quality })
-          showQuality()
-          link.send({ type: 'setQuality', quality })
-        }),
-        applied.element,
+      h(
+        'div',
+        { className: 'ob-screen ob-running' },
+        topBar(
+          screenName(t.places.parent, true),
+          linkButton(t.common.stop, showStart, t.parent.stopLong),
+        ),
+        h(
+          'div',
+          { className: 'ob-pile ob-watch ob-bottom' },
+          h(
+            'div',
+            { className: 'ob-pile ob-watch-state' },
+            state.element,
+            linkProblem.element,
+            slow.element,
+            cameraProblem.element,
+            viewProblem.element,
+            wakeNotice.element,
+            identityNotice.element,
+          ),
+          h('div', { className: 'ob-pile ob-watch-picture' }, picture.element, strip.element),
+          h(
+            'div',
+            { className: 'ob-pile ob-watch-rest' },
+            alarmTray.element,
+            pictureTray.element,
+            dark.element,
+            displayTray.element,
+            techTray.element,
+          ),
+        ),
       ),
-      lab.element,
-      disclosure(
-        t.parent.noiseSettings,
-        toggle(t.parent.noiseAlarm, settings.noiseAlarm, (noiseAlarm) => change({ noiseAlarm })),
-        slider({
-          ...NOISE_LEVEL,
-          value: settings.noiseLevel,
-          label: t.parent.noiseLevel,
-          onInput: (noiseLevel) => {
-            noise.threshold = noiseLevel
-            level.setThreshold(noiseLevel)
-            change({ noiseLevel })
-          },
-        }),
-        slider({
-          ...NOISE_SECONDS,
-          value: settings.noiseSeconds,
-          label: t.parent.noiseSeconds,
-          onInput: (noiseSeconds) => {
-            noise.minDurationMs = noiseSeconds * 1000
-            change({ noiseSeconds })
-          },
-        }),
-        h('p', { className: 'hint' }, t.parent.noiseHint),
-      ),
-      disclosure(
-        t.parent.settings,
-        slider({
-          ...LOSS_SECONDS,
-          value: settings.lossSeconds,
-          label: t.parent.lossSeconds,
-          onInput: (lossSeconds) => {
-            watchdog.timeoutMs = lossSeconds * 1000
-            change({ lossSeconds })
-          },
-        }),
-        button(t.parent.testAlarm, () => alarm.open('test')),
-      ),
-      h('div', { className: 'row' }, button(t.common.stop, showStart)),
-      h('p', { className: 'hint' }, t.common.foreground),
       alarm.element,
     )
-    showQuality()
+    showAlarmValue()
+    showPictureValue()
+    showTechValue()
+    showView()
     play()
-    showConnecting(t.parent.connecting)
+    waitForPartner()
     link.start()
 
     return () => {

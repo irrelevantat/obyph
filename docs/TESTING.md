@@ -74,6 +74,19 @@ Manual: follow [NIGHT-MODE-TESTS.md](NIGHT-MODE-TESTS.md), and in addition:
 - [ ] N3 on an iPhone parent and in desktop Safari and Firefox.
 - [ ] N5: the red screen appears within 2 s, a tap wakes the device, the parent notices it.
 
+## New design
+
+Automated: flow from the doors to the code and back to the last place, themes, sound strip, test alarm
+before connecting, layout on a phone and a desktop.
+
+Manual:
+
+- [ ] iPhone: "Nur Ton" keeps playing the sound.
+- [ ] iPhone: the first tap on "Beim Baby" asks for the camera and shows the QR code.
+- [ ] iPhone: the alarm limit can be dragged without scrolling the page.
+- [ ] Red theme in a dark room: the state is readable from the other side of the bed.
+- [ ] The QR code can be scanned in every theme.
+
 ## Iteration 5: polish
 
 Automated: language switch, manifest, connection quality, retry, pasted link, alarm focus, reduced

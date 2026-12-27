@@ -1,17 +1,23 @@
-import { connect, expect, expectLive, pairedDevices, startBaby, test } from './fixtures'
-
-const alarm = 'Verbindung verloren!'
+import {
+  connect,
+  expect,
+  expectLive,
+  openTray,
+  pairedDevices,
+  pairingLink,
+  startBaby,
+  test,
+} from './fixtures'
 
 test('devices pair through the link and stream video and sound', async ({ devices }) => {
   const { baby, parent } = await pairedDevices(devices)
 
   expect(parent.url()).toMatch(/#parent$/)
-  await expect(baby.getByText('Elterngerät verbunden')).toBeVisible()
+  await expect(baby.getByText('Das Elterngerät empfängt Bild und Ton.')).toBeVisible()
   await expect(baby.getByRole('img', { name: /QR-Code/ })).toBeHidden()
   // The fake microphone beeps once per second.
-  await expect
-    .poll(() => parent.locator('.level meter').evaluate((m: HTMLMeterElement) => m.value))
-    .toBeGreaterThan(10)
+  await expect(parent.getByText(/^Jetzt [1-9]\d+$/)).toBeVisible()
+  await expect(parent.locator('.ob-col')).toHaveCount(60)
 })
 
 test('losing the baby device raises an alarm, and it reconnects without new pairing', async ({
@@ -20,13 +26,16 @@ test('losing the baby device raises an alarm, and it reconnects without new pair
   const { babyDevice, baby, parent } = await pairedDevices(devices)
 
   await baby.close()
-  await expect(parent.getByText(alarm)).toBeVisible({ timeout: 12_000 })
-  await expect(parent.locator('video.live')).toHaveClass(/stale/)
+  await expect(parent.getByRole('alertdialog', { name: 'Kein Signal' })).toBeVisible({
+    timeout: 12_000,
+  })
+  await expect(parent.locator('.ob-stage')).toHaveAttribute('data-mode', 'stale')
+  await expect(parent.locator('video')).toBeHidden()
 
   await startBaby(devices, babyDevice)
   await expect(parent.getByText('Die Verbindung ist wieder da.')).toBeVisible({ timeout: 40_000 })
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await expect(parent.getByText(alarm)).toBeHidden()
+  await expect(parent.getByRole('alertdialog', { name: 'Kein Signal' })).toBeHidden()
   await expectLive(parent)
 })
 
@@ -38,7 +47,9 @@ test('a frozen baby page raises the alarm through the missing heartbeat', async 
     while (Date.now() < end);
   })
   const start = Date.now()
-  await expect(parent.getByText(alarm)).toBeVisible({ timeout: 13_000 })
+  await expect(parent.getByRole('alertdialog', { name: 'Kein Signal' })).toBeVisible({
+    timeout: 13_000,
+  })
   expect(Date.now() - start).toBeGreaterThan(8000)
   await frozen
 })
@@ -50,22 +61,24 @@ test('a foreign device with the link gets no stream after pinning', async ({ dev
   await intruder.waitForTimeout(8000)
   await expect(intruder.getByText('Verbinde …')).toBeVisible()
   await expectLive(parent)
-  await expect(baby.getByText('Elterngerät verbunden')).toBeVisible()
+  await expect(baby.getByText('Das Elterngerät empfängt Bild und Ton.')).toBeVisible()
 })
 
 test('a foreign device cannot take the place of an absent parent', async ({ devices }) => {
   const { baby, parent, parentDevice, link } = await pairedDevices(devices)
   await parent.close()
-  await expect(baby.getByText('Warte auf Elterngerät')).toBeVisible()
+  await expect(baby.getByText('Das Elterngerät ist nicht verbunden.')).toBeVisible()
   const intruder = await devices.open(await devices.device(), link)
   await connect(intruder)
   await intruder.waitForTimeout(8000)
   await expect(intruder.getByText('Verbinde …')).toBeVisible()
-  await expect(baby.getByText('Warte auf Elterngerät')).toBeVisible()
+  await expect(baby.getByText('Das Elterngerät ist nicht verbunden.')).toBeVisible()
 
   const returning = await devices.open(parentDevice, '/#parent')
   await connect(returning)
-  await expect(returning.getByText('Die Überwachung ist aktiv')).toBeVisible({ timeout: 10_000 })
+  await expect(returning.locator('.ob-state')).toHaveAttribute('data-state', /watch|loud/, {
+    timeout: 10_000,
+  })
 })
 
 test('a second tab of the paired parent does not steal the stream', async ({ devices }) => {
@@ -79,11 +92,11 @@ test('a second tab of the paired parent does not steal the stream', async ({ dev
 
 test('resetting the pairing on the baby device locks the parent out', async ({ devices }) => {
   const { babyDevice, baby, parent, link } = await pairedDevices(devices)
-  await baby.getByRole('button', { name: 'Beenden' }).click()
+  await baby.getByRole('button', { name: 'Übertragung beenden' }).click()
   await baby.getByRole('button', { name: 'Zurück' }).click()
-  await baby.getByText('Kopplung verwalten').click()
-  await baby.getByRole('button', { name: 'Kopplung zurücksetzen' }).click()
-  await expect(baby.getByText('Kopplung gelöscht')).toBeVisible()
+  await openTray(baby, 'Kopplung und Hinweis')
+  await baby.getByRole('button', { name: 'Kopplung löschen' }).click()
+  await expect(baby.getByText('Kopplung gelöscht.')).toBeVisible()
   await baby.close()
 
   const next = await startBaby(devices, babyDevice)
@@ -92,7 +105,7 @@ test('resetting the pairing on the baby device locks the parent out', async ({ d
     link.split('.')[1],
   )
   await parent.waitForTimeout(5000)
-  await expect(next.getByText('Warte auf Elterngerät')).toBeVisible()
+  await expect(next.getByText('Noch kein Elterngerät gekoppelt.')).toBeVisible()
 })
 
 test('one tab per role in the same browser works', async ({ devices }) => {
@@ -107,6 +120,33 @@ test('one tab per role in the same browser works', async ({ devices }) => {
   )
   await connect(parent)
   await expectLive(parent)
+})
+
+test('the first tap on the baby door leads straight to the code, later starts to the button', async ({
+  devices,
+}) => {
+  const device = await devices.device()
+  const baby = await devices.open(device, '/')
+  await baby.getByRole('button', { name: /Beim Baby/ }).click()
+  await expect(baby.getByRole('img', { name: /QR-Code/ })).toBeVisible()
+  await expect(baby.locator('video')).toBeHidden()
+
+  const parentDevice = await devices.device()
+  const link = await pairingLink(baby)
+  const parent = await devices.open(parentDevice, link)
+  await connect(parent)
+  await expectLive(parent)
+  await expect(baby.getByRole('img', { name: /QR-Code/ })).toBeHidden()
+  await expect(baby.locator('video')).toBeVisible()
+  await parent.close()
+
+  // Both devices keep their place.
+  const again = await devices.open(parentDevice, '/')
+  await expect(again.getByRole('heading', { name: 'Bereit zum Verbinden' })).toBeVisible()
+  await again.getByRole('button', { name: 'Zurück' }).click()
+  await expect(again.getByRole('button', { name: /Bei dir.*Gekoppelt/ })).toBeVisible()
+  await baby.goto('/')
+  await expect(baby.getByRole('heading', { name: 'Bereit zum Starten' })).toBeVisible()
 })
 
 test('denied camera access shows a clear message', async ({ devices }) => {

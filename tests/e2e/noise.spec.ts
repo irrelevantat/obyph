@@ -1,4 +1,4 @@
-import { connect, expect, expectLive, pairedDevices, test } from './fixtures'
+import { connect, expect, expectLive, openTray, pairedDevices, setLimit, test } from './fixtures'
 
 test('noise raises its own alarm, pauses after it, and the settings persist', async ({
   devices,
@@ -10,32 +10,38 @@ test('noise raises its own alarm, pauses after it, and the settings persist', as
   await parent.waitForTimeout(3000)
   await expect(alarm).toBeHidden()
 
-  await parent.getByText('Geräuschalarm', { exact: true }).click()
-  await parent.getByLabel('Ab Lautstärke').fill('20')
+  await setLimit(parent, 20)
+  await openTray(parent, 'Alarm')
   await parent.getByLabel('Alarm bei Geräuschen').check()
-  await expect(alarm).toContainText('Das Baby ist laut!')
-  await expect(alarm).toHaveAttribute('data-kind', 'noise')
+  await expect(alarm).toContainText('Es ist laut')
+  await expect(alarm).toContainText(/Lautstärke \d+, deine Grenze ist 20\./)
+  await expect(parent.locator('.ob-alarm')).toHaveAttribute('data-kind', 'loud')
 
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
+  await expect(parent.getByText(/Geräuschalarm pausiert noch \d+ Sekunden/)).toBeVisible()
   await parent.waitForTimeout(4000)
   await expect(alarm).toBeHidden()
 
   await parent.reload()
   await connect(parent)
   await expectLive(parent)
-  await expect(alarm).toContainText('Das Baby ist laut!')
+  await expect(alarm).toContainText('Es ist laut')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await parent.getByText('Geräuschalarm', { exact: true }).click()
-  await expect(parent.getByLabel('Ab Lautstärke 20')).toHaveValue('20')
+  await expect(parent.getByRole('slider', { name: 'Grenze' })).toHaveAttribute(
+    'aria-valuenow',
+    '20',
+  )
+  await expect(parent.getByText('Ab Lautstärke 20, ohne Signal nach 10 Sekunden')).toBeVisible()
 })
 
 test('the loss alarm replaces a running noise alarm', async ({ devices }) => {
   const { baby, parent } = await pairedDevices(devices)
-  await parent.getByText('Geräuschalarm', { exact: true }).click()
+  await setLimit(parent, 20)
+  await openTray(parent, 'Alarm')
   await parent.getByLabel('Alarm bei Geräuschen').check()
-  await expect(parent.getByRole('alertdialog')).toContainText('Das Baby ist laut!')
+  await expect(parent.getByRole('alertdialog')).toContainText('Es ist laut')
   await baby.close()
-  await expect(parent.getByRole('alertdialog')).toContainText('Verbindung verloren!', {
+  await expect(parent.getByRole('alertdialog')).toContainText('Kein Signal', {
     timeout: 12_000,
   })
 })

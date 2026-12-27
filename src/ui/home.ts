@@ -1,61 +1,74 @@
 import { t, type Language } from '../i18n'
 import { createPairing } from '../pairing'
 import { clearPairing, loadPairing, savePairing, type Role } from '../storage'
-import { button, disclosure, h, noop, notice } from './components'
+import { button, linkButton, note, notice, roleDoor, screenName, topBar, tray } from './components'
+import { h, noop } from './dom'
+import { useDeviceTheme } from './theme'
 
-const pairingStatus = (role: Role): string => {
-  const pairing = loadPairing(role)
-  if (!pairing) return t.home.unpaired
-  return pairing.pin ? t.home.paired : t.home.waiting
-}
+const isPaired = (role: Role): boolean => loadPairing(role)?.pin !== undefined
 
 export const homeScreen = (
   root: HTMLElement,
-  navigate: (role: Role) => void,
+  open: (role: Role) => void,
   changeLanguage: (language: Language) => void,
 ): (() => void) => {
-  const statuses = new Map<Role, HTMLElement>()
-  const showStatus = () => {
-    for (const [role, element] of statuses) element.textContent = pairingStatus(role)
-  }
+  useDeviceTheme()
+  const doors = (['baby', 'parent'] as const).map((role) => ({
+    role,
+    ...roleDoor({
+      role,
+      title: t.places[role],
+      hint: role === 'baby' ? t.home.babyHint : t.home.parentHint,
+      status: '',
+      onClick: () => open(role),
+    }),
+  }))
 
-  const choice = (role: Role, title: string, hint: string): HTMLElement => {
-    const status = h('small')
-    statuses.set(role, status)
-    return h(
-      'button',
-      { type: 'button', className: 'choice', onclick: () => navigate(role) },
-      h('strong', {}, title),
-      h('span', {}, hint),
-      status,
-    )
-  }
-
-  const done = notice('success')
-  const reset = button(
-    t.home.reset,
-    () => {
-      clearPairing('parent')
-      savePairing('baby', createPairing())
-      showStatus()
-      done.set(t.home.resetDone)
-    },
-    'danger',
+  const done = notice('watch')
+  const manage = tray(
+    { title: t.home.manage, openLabel: t.common.show, closeLabel: t.common.hide },
+    h('p', { className: 'body' }, t.home.resetHint),
+    button({
+      label: t.home.reset,
+      kind: 'danger',
+      onClick: () => {
+        clearPairing('parent')
+        savePairing('baby', createPairing())
+        showStatus()
+        done.set(t.home.resetDone)
+      },
+    }),
+    done.element,
+    note(t.home.disclaimer).element,
   )
+  const showStatus = () => {
+    for (const { role, setStatus } of doors) setStatus(isPaired(role) ? t.home.paired : '')
+    manage.setValue(t.home.manageValue(doors.some(({ role }) => isPaired(role))))
+  }
+  showStatus()
 
   const other = t.locale === 'de' ? 'en' : 'de'
-  const language = button(t.home.otherLanguage, () => changeLanguage(other), 'link language')
+  const language = linkButton(t.home.otherLanguage, () => changeLanguage(other))
   language.lang = other
 
-  root.append(
-    language,
-    h('h1', {}, t.appName),
-    h('p', {}, t.home.intro),
-    choice('baby', t.home.baby, t.home.babyHint),
-    choice('parent', t.home.parent, t.home.parentHint),
-    disclosure(t.home.manage, h('p', {}, t.home.resetHint), reset, done.element),
-    h('p', { className: 'muted' }, t.home.disclaimer),
+  root.replaceChildren(
+    h(
+      'div',
+      { className: 'ob-screen ob-setup' },
+      topBar(screenName(t.appName), language),
+      h(
+        'div',
+        { className: 'ob-pad ob-intro' },
+        h('h1', { className: 'title' }, t.home.title),
+        h('p', { className: 'body' }, t.home.intro),
+      ),
+      h(
+        'div',
+        { className: 'ob-pile ob-doors ob-bottom' },
+        ...doors.map(({ element }) => element),
+        manage.element,
+      ),
+    ),
   )
-  showStatus()
   return noop
 }

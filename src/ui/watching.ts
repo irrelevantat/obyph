@@ -1,0 +1,259 @@
+import { h, noop, setText, shape, type Child, type State } from './dom'
+
+export interface StateView {
+  state: State
+  word: string
+  detail: string
+  /** The one action that helps. Pass the same element every time, or it loses the focus. */
+  action?: HTMLElement | null
+}
+
+/** Answers "is it still watching?" with one shape, one word and one line. */
+export const stateBlock = () => {
+  const slot = h('span')
+  const word = h('strong', { className: 'state', role: 'status' })
+  const detail = h('span', { className: 'body ob-state-detail' })
+  const actions = h('div', { className: 'ob-state-action' })
+  const element = h(
+    'section',
+    { className: 'ob-state' },
+    slot,
+    h('div', { className: 'ob-state-text' }, word, detail),
+    actions,
+  )
+  return {
+    element,
+    set: (next: StateView) => {
+      if (element.dataset.state !== next.state) {
+        element.dataset.state = next.state
+        slot.replaceChildren(shape(next.state, 'l'))
+      }
+      setText(word, next.word)
+      setText(detail, next.detail)
+      const action = next.action ?? null
+      if (actions.firstChild !== action) actions.replaceChildren(...(action ? [action] : []))
+    },
+    /** Call once per heartbeat that really arrived. The movement is the proof of life. */
+    beat: () => {
+      slot.classList.remove('ob-beat')
+      // Reading the size restarts the animation. The style sheet turns it off for reduced motion.
+      void slot.offsetWidth
+      slot.classList.add('ob-beat')
+    },
+  }
+}
+
+export type StageMode = 'live' | 'waiting' | 'stale' | 'audio'
+
+const STAGE_SHAPES: Record<StageMode, State> = {
+  live: 'watch',
+  waiting: 'wait',
+  stale: 'lost',
+  audio: 'watch',
+}
+
+/** The picture. Unless it is live it disappears: a frozen frame must never pass for a live one. */
+export const stage = (...picture: Child[]) => {
+  const caption = h('figcaption', { className: 'ob-stage-caption label' })
+  const cover = h('div', { className: 'ob-stage-off' })
+  const element = h(
+    'figure',
+    { className: 'ob-stage' },
+    h('div', { className: 'ob-stage-picture' }, ...picture),
+    caption,
+    cover,
+  )
+  let shown = ''
+  return {
+    element,
+    set: (mode: StageMode, text: string) => {
+      if (shown === mode + text) return
+      shown = mode + text
+      const live = mode === 'live'
+      element.dataset.mode = mode
+      caption.textContent = live ? text : ''
+      caption.hidden = !live
+      cover.hidden = live
+      cover.replaceChildren(
+        ...(live
+          ? []
+          : [shape(STAGE_SHAPES[mode], 'l'), h('p', { className: 'block-title' }, text)]),
+      )
+    },
+  }
+}
+
+export interface SoundStripOptions {
+  label: string
+  limitLabel: string
+  from: string
+  to: string
+  min: number
+  max: number
+  limit: number
+  onLimit: (limit: number) => void
+}
+
+const KEY_STEPS: Record<string, number> = {
+  ArrowUp: 1,
+  ArrowRight: 1,
+  ArrowDown: -1,
+  ArrowLeft: -1,
+  PageUp: 10,
+  PageDown: -10,
+}
+
+/** Recent loudness with the alarm limit on top. The limit is set here, against real sound. */
+export const soundStrip = (options: SoundStripOptions) => {
+  const { min, max, limitLabel } = options
+  let { limit } = options
+  let values: readonly (number | null)[] = []
+  const now = h('span', { className: 'note ob-soft ob-num' })
+  const columns = h('div', { className: 'ob-strip-cols', ariaHidden: 'true' })
+  const tag = h('span', { className: 'note ob-num ob-strip-tag' })
+  const line = h(
+    'div',
+    {
+      className: 'ob-strip-limit',
+      role: 'slider',
+      tabIndex: 0,
+      ariaOrientation: 'vertical',
+      ariaLabel: limitLabel,
+      ariaValueMin: String(min),
+      ariaValueMax: String(max),
+    },
+    tag,
+  )
+  const plot = h('div', { className: 'ob-strip-plot' }, columns, line)
+
+  const column = (value: number | null): HTMLElement => {
+    if (value === null) return h('span', { className: 'ob-col ob-col-gap' })
+    const bar = h('i')
+    bar.style.height = `${Math.max(2, value)}%`
+    return h('span', { className: value >= limit ? 'ob-col ob-col-loud' : 'ob-col' }, bar)
+  }
+  const draw = () => {
+    columns.replaceChildren(...values.map(column))
+    line.style.bottom = `${limit}%`
+    line.ariaValueNow = String(limit)
+    tag.textContent = `${limitLabel} ${limit}`
+  }
+  const move = (value: number) => {
+    const next = Math.min(max, Math.max(min, Math.round(value)))
+    if (next === limit) return
+    limit = next
+    draw()
+    options.onLimit(next)
+  }
+
+  line.onkeydown = (event) => {
+    const step = KEY_STEPS[event.key]
+    if (event.key === 'Home') move(min)
+    else if (event.key === 'End') move(max)
+    else if (step) move(limit + step)
+    else return
+    event.preventDefault()
+  }
+  line.onpointerdown = (event) => {
+    line.setPointerCapture(event.pointerId)
+    line.focus()
+    event.preventDefault()
+  }
+  line.onpointermove = (event) => {
+    if (!line.hasPointerCapture(event.pointerId)) return
+    const { bottom, height } = plot.getBoundingClientRect()
+    move(((bottom - event.clientY) / height) * 100)
+  }
+  draw()
+
+  return {
+    element: h(
+      'section',
+      { className: 'ob-block ob-strip' },
+      h(
+        'div',
+        { className: 'ob-row-between' },
+        h('h2', { className: 'block-title' }, options.label),
+        now,
+      ),
+      plot,
+      h(
+        'div',
+        { className: 'ob-row-between note ob-soft' },
+        h('span', {}, options.from),
+        h('span', {}, options.to),
+      ),
+    ),
+    set: (next: readonly (number | null)[], nowText: string) => {
+      values = next
+      now.textContent = nowText
+      draw()
+    },
+  }
+}
+
+export interface AlarmOptions {
+  kind: 'loud' | 'lost'
+  title: string
+  hint: string
+  since: string
+  ackLabel: string
+  onAck: () => void
+}
+
+/** Covers the screen until someone turns it off. */
+export const alarmScreen = ({ kind, title, hint, since, ackLabel, onAck }: AlarmOptions) => {
+  const extra = h('p', { className: 'label ob-alarm-extra', role: 'status' })
+  const ack = h(
+    'button',
+    { type: 'button', className: 'action ob-alarm-ack', onclick: onAck },
+    ackLabel,
+  )
+  const element = h(
+    'div',
+    { className: 'ob-alarm', role: 'alertdialog', ariaModal: 'true' },
+    h(
+      'div',
+      { className: 'ob-alarm-top' },
+      shape(kind, 'xl'),
+      h('span', { className: 'label ob-num' }, since),
+    ),
+    h(
+      'div',
+      { className: 'ob-alarm-words' },
+      h('h2', { className: 'alarm', id: 'ob-alarm-title' }, title),
+      h('p', { className: 'body' }, hint),
+      extra,
+    ),
+    ack,
+  )
+  element.dataset.kind = kind
+  element.setAttribute('aria-labelledby', 'ob-alarm-title')
+  // The only control. Tab must not lead behind the alarm.
+  element.onkeydown = (event) => {
+    if (event.key === 'Tab') event.preventDefault()
+  }
+  return {
+    element,
+    focus: () => ack.focus(),
+    setRecovered: (text: string) => setText(extra, text),
+  }
+}
+
+/** Black, with one dim line, or red as a night light. The whole surface wakes the device. */
+export const sleepScreen = (label: string, onWake: () => void = noop) => {
+  const element = h(
+    'button',
+    { type: 'button', className: 'ob-sleep', hidden: true, onclick: onWake },
+    h('span', { className: 'note' }, label),
+  )
+  return {
+    element,
+    /** A page cannot change the screen brightness. All it can do is show a darker color. */
+    setLight: (percent: number) => {
+      element.classList.toggle('ob-sleep-lit', percent > 0)
+      const red = Math.round((percent / 100) * 255)
+      element.style.backgroundColor = percent > 0 ? `rgb(${red} 0 0)` : ''
+    },
+  }
+}

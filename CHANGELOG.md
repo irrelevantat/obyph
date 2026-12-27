@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- New design for all screens: four states with their own shape, color and word, night, day and red
+  themes, new wording, fonts and icon. See [docs/DESIGN.md](docs/DESIGN.md).
+- New flow: the baby door leads straight to the QR code, a paired device opens where it was last time,
+  and the alarm can be tested before connecting.
+- The alarm limit is set in a chart of the last 30 minutes of loudness, which replaces the level meter.
+- Brightening the picture and the red night light moved from the night lab to "Dunkles Zimmer". The
+  brightening is limited to 8×. The other night modes are under "Technik".
+
 ### Added
 
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
