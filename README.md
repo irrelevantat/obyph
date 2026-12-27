@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/mark-on-dark.svg" />
+  <img src="docs/logo/mark-on-light.svg" alt="" width="96" />
+</picture>
+
 # obyph – serverless P2P babyphone
 
 A baby monitor that runs entirely in the browser. One device films the baby, the other one watches.
@@ -31,20 +36,20 @@ flowchart LR
 
 ## How to use
 
-1. **Baby device:** open the site, choose "Babygerät", tap "Starten" and allow camera and microphone.
+1. **Baby device:** open the site, choose "Beim Baby" and allow camera and microphone. It shows a
+   QR code.
 2. **Parent device:** scan the QR code with the normal camera app, or open the link on a computer.
-   Tap "Verbinden".
-3. Tap "Alarm testen" once and check the volume.
-4. Put the baby device on a charger, point it at the baby and tap "Bildschirm abdunkeln".
+   Tap "Alarm testen" once and check the volume, then tap "Verbinden".
+3. Put the baby device on a charger, point it at the baby and tap "Bildschirm abdunkeln".
 
-After a reload or restart, one tap on "Starten" or "Verbinden" is enough. To pair another device, use
-"Kopplung verwalten" on the start page.
+After a reload or restart, the app opens where the device was last time, and one tap on "Starten" or
+"Verbinden" is enough. To pair another device, use "Kopplung und Hinweis" on the start page.
 
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
-**Dark room:** the "Nachtlabor" panel on the parent device has five experimental modes for more
-visible pictures. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
+**Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
+light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
 The interface is German by default. The start page has a switch to English.
 
@@ -97,9 +102,10 @@ Environments → github-pages → Deployment branches**.
 
 ## Documentation
 
-[Concept](docs/CONCEPT.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
+[Concept](docs/CONCEPT.md) · [Design](docs/DESIGN.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
 [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts Gabarito and Atkinson Hyperlegible Next are under the
+[SIL Open Font License](public/licenses).

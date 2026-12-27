@@ -13,6 +13,7 @@ import {
 } from './media/night/settings'
 import { DEFAULT_QUALITY, isQuality, type Quality } from './media/quality'
 import { isPairing, type Pairing } from './pairing'
+import { isTheme, type Theme } from './theme'
 import { inRange, isBool } from './validate'
 
 export type Role = 'baby' | 'parent'
@@ -27,6 +28,10 @@ export interface Settings {
   view: ViewSettings
   light: LightSettings
   language: Language
+  /** Of the running parent screen. */
+  theme: Theme
+  /** Where this device stood last time, so the app opens there again. */
+  place: Role | null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +44,8 @@ export const DEFAULT_SETTINGS: Settings = {
   view: DEFAULT_VIEW,
   light: DEFAULT_LIGHT,
   language: 'de',
+  theme: 'night',
+  place: null,
 }
 
 const numberIn =
@@ -57,6 +64,8 @@ const parsers: { [K in keyof Settings]: (value: unknown) => Settings[K] | null }
   view: parseView,
   light: parseLight,
   language: (value) => (isLanguage(value) ? value : null),
+  theme: (value) => (isTheme(value) ? value : null),
+  place: (value) => (value === 'baby' || value === 'parent' ? value : null),
 }
 
 const PREFIX = 'obyph.v1.'

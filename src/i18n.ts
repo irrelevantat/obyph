@@ -1,5 +1,6 @@
 import type { Filter } from './media/night/settings'
 import type { LinkQuality } from './stats'
+import type { Theme } from './theme'
 
 const number = (value: number): string => value.toLocaleString(t.locale)
 
@@ -8,160 +9,236 @@ const de = {
   /** For date and time formatting. */
   locale: 'de',
   appName: 'Babyphone',
-  back: 'Zurück',
+
+  places: { baby: 'Beim Baby', parent: 'Bei dir' },
 
   home: {
     otherLanguage: 'English',
+    title: 'Wo steht dieses Gerät?',
     intro: 'Bild und Ton gehen direkt von Gerät zu Gerät. Nichts wird gespeichert.',
-    baby: 'Babygerät',
-    babyHint: 'Dieses Gerät steht beim Baby und sendet Bild und Ton.',
-    parent: 'Elterngerät',
-    parentHint: 'Dieses Gerät zeigt das Baby und schlägt Alarm.',
+    babyHint: 'Filmt und hört zu.',
+    parentHint: 'Zeigt das Bild und schlägt Alarm.',
     paired: 'Gekoppelt',
-    waiting: 'Noch kein Partner gekoppelt',
     unpaired: 'Nicht gekoppelt',
-    manage: 'Kopplung verwalten',
+    manage: 'Kopplung und Hinweis',
+    manageValue: (paired: boolean) =>
+      `${paired ? 'Gekoppelt' : 'Nicht gekoppelt'}. Kein geprüftes Sicherheitsprodukt.`,
     resetHint:
-      'Löscht die Kopplung auf diesem Gerät. Der alte Link wird ungültig, sobald du auch das Babygerät zurücksetzt. Danach müssen beide Geräte neu gekoppelt werden: am Babygerät starten und den neuen QR-Code mit dem Elterngerät öffnen.',
-    reset: 'Kopplung zurücksetzen',
+      'Löscht die Kopplung auf diesem Gerät. Der alte Link gilt nicht mehr, sobald du auch das Gerät beim Baby zurücksetzt. Danach koppelst du beide Geräte neu.',
+    reset: 'Kopplung löschen',
     resetDone: 'Kopplung gelöscht. Koppel die Geräte jetzt neu.',
     disclaimer: 'Experimentelles Projekt, kein geprüftes Medizin- oder Sicherheitsprodukt.',
   },
 
   common: {
-    start: 'Starten',
+    back: 'Zurück',
     stop: 'Beenden',
+    change: 'Ändern',
+    done: 'Fertig',
+    show: 'Ansehen',
+    hide: 'Schließen',
     foreground:
-      'Bildschirm anlassen und diese Seite geöffnet lassen. Bei gesperrtem Bildschirm oder in einer anderen App stoppt die Überwachung.',
+      'Bildschirm anlassen und diese Seite geöffnet lassen. Sonst stoppt die Überwachung.',
     noWakeLock:
-      'Der Bildschirm kann hier nicht automatisch wach gehalten werden. Schalte die automatische Sperre in den Geräteeinstellungen aus.',
+      'Der Bildschirm bleibt hier nicht von selbst an. Schalte die automatische Sperre aus.',
     noIdentity:
-      'Dieser Browser kann die Kopplung nicht dauerhaft speichern (privates Fenster?). Nach dem Neuladen musst du neu koppeln.',
-    slow: 'Das dauert länger als üblich. Ist das andere Gerät gestartet? Ist dort nur ein Tab geöffnet? Am zuverlässigsten klappt es, wenn beide Geräte im selben WLAN sind.',
-    level: 'Lautstärke',
+      'Dieser Browser merkt sich die Kopplung nicht. Öffne die Seite in einem normalen Fenster, sonst musst du nach dem Neuladen neu koppeln.',
+    slow: 'Das dauert länger als üblich. Prüfe, ob das andere Gerät läuft und dort nur ein Tab geöffnet ist. Am besten sind beide Geräte im selben WLAN.',
+    noPicture: 'Kein aktuelles Bild',
+    noPictureYet: 'Noch kein Bild',
+    audioOnly: 'Nur Ton',
   },
 
   linkErrors: {
     'peer-connect-failed':
-      'Keine direkte Verbindung möglich. Das Netzwerk blockiert sie vermutlich. Verbinde beide Geräte mit demselben WLAN.',
+      'Keine direkte Verbindung möglich. Verbinde beide Geräte mit demselben WLAN.',
     'relay-failed':
-      'Die Vermittlungsserver sind nicht erreichbar. Prüfe die Internetverbindung. Neuer Versuch läuft automatisch.',
+      'Die Vermittlungsserver sind nicht erreichbar. Prüfe die Internetverbindung. Neuer Versuch läuft.',
     'decrypt-failed': 'Der Schlüssel passt nicht. Koppel die Geräte neu.',
-    'room-full': 'Es ist schon ein anderes Gerät verbunden.',
+    'room-full': 'Es ist schon ein anderes Gerät verbunden. Beende es dort zuerst.',
   } as Record<string, string>,
 
   baby: {
-    ready: 'Stell das Gerät beim Baby auf, schließ das Ladegerät an und tippe auf „Starten“.',
-    starting: 'Kamera und Mikrofon werden gestartet …',
-    waiting: 'Warte auf Elterngerät …',
-    connected: 'Elterngerät verbunden',
-    switchCamera: 'Kamera wechseln',
+    readyTitle: 'Bereit zum Starten',
+    ready: 'Stell das Gerät beim Baby auf und schließ das Ladegerät an.',
+    start: 'Starten',
+    stopLong: 'Übertragung beenden',
+    starting: 'Starte …',
+    startingDetail: 'Kamera und Mikrofon werden eingeschaltet.',
+    waiting: 'Warte',
+    notPaired: 'Noch kein Elterngerät gekoppelt.',
+    notConnected: 'Das Elterngerät ist nicht verbunden.',
+    connected: 'Verbunden',
+    sending: 'Das Elterngerät empfängt Bild und Ton.',
+    sendingAudio: 'Das Elterngerät empfängt nur Ton.',
+    interrupted: 'Unterbrochen',
+    captureLost: 'Kamera oder Mikrofon liefert nichts. Neuer Versuch läuft.',
+    preview: 'Eigene Vorschau',
     dim: 'Bildschirm abdunkeln',
     wake: 'Tippen zum Aufwecken',
+    switchCamera: 'Kamera wechseln',
     showPairing: 'QR-Code anzeigen',
     hidePairing: 'QR-Code ausblenden',
-    captureLost: 'Kamera oder Mikrofon unterbrochen. Neuer Versuch …',
-    preview: 'Eigene Kameravorschau',
   },
 
   pairing: {
-    title: 'Elterngerät koppeln',
-    how: 'Scanne den Code mit der Kamera-App des Elterngeräts oder öffne dort den Link.',
-    warning:
-      'Der Link ist der Schlüssel: Wer ihn hat, kann zusehen, bis ein Elterngerät gekoppelt ist.',
+    title: 'Zweites Gerät holen',
+    how: 'Scanne den Code dort mit der Kamera-App.',
+    warning: 'Wer diesen Code hat, kann zusehen, bis ein Elterngerät gekoppelt ist.',
     alreadyPinned:
-      'Es ist schon ein Elterngerät gekoppelt. Für ein anderes Gerät musst du die Kopplung auf der Startseite zurücksetzen.',
+      'Es ist schon ein Elterngerät gekoppelt. Für ein anderes Gerät lösch zuerst die Kopplung auf der Startseite.',
     qrAlt: 'QR-Code mit dem Kopplungslink',
     copy: 'Link kopieren',
-    copied: 'Kopiert',
-    copyFailed: 'Kopieren nicht möglich. Scanne den QR-Code.',
+    copied: 'Link kopiert',
+    copyFailed: 'Der Link lässt sich hier nicht kopieren. Scanne den QR-Code.',
     share: 'Link teilen',
   },
 
   captureErrors: {
     NotAllowedError:
-      'Kein Zugriff auf Kamera und Mikrofon. Erlaube beides in den Browser-Einstellungen und versuch es noch einmal.',
-    NotFoundError: 'Keine Kamera oder kein Mikrofon gefunden.',
+      'Kein Zugriff auf Kamera und Mikrofon. Erlaube beides im Browser und versuch es noch einmal.',
+    NotFoundError:
+      'Keine Kamera oder kein Mikrofon gefunden. Schließ beides an und versuch es noch einmal.',
     NotReadableError:
       'Kamera oder Mikrofon wird gerade von einer anderen App benutzt. Schließ sie und versuch es noch einmal.',
-    OverconstrainedError: 'Diese Kamera unterstützt die gewünschte Einstellung nicht.',
-    SecurityError: 'Kamera und Mikrofon funktionieren nur über eine sichere Verbindung (HTTPS).',
-    default: 'Kamera oder Mikrofon konnte nicht gestartet werden.',
+    OverconstrainedError:
+      'Diese Kamera unterstützt die gewünschte Einstellung nicht. Wähl am Elterngerät ein anderes Bild.',
+    SecurityError:
+      'Kamera und Mikrofon brauchen eine sichere Verbindung. Öffne die Seite mit https.',
+    default: 'Kamera oder Mikrofon ist nicht gestartet. Versuch es noch einmal.',
   } as Record<string, string> & { default: string },
 
   parent: {
+    linkTitle: 'Noch nicht gekoppelt',
     needLink:
-      'Öffne am Babygerät diese Seite, tippe auf „Babygerät“ und „Starten“. Scanne dann den QR-Code mit der Kamera-App oder füge den Link hier ein.',
+      'Öffne diese Seite auf dem Gerät beim Baby und tippe dort auf „Beim Baby“. Scanne dann den QR-Code mit der Kamera-App oder füge den Link hier ein.',
     linkLabel: 'Kopplungslink',
-    linkSave: 'Koppeln',
-    linkInvalid: 'Das ist kein gültiger Kopplungslink.',
-    ready: 'Bereit. „Verbinden“ startet Bild, Ton und Alarm.',
+    linkPlaceholder: 'Link vom Babygerät einfügen',
+    linkSave: 'Geräte koppeln',
+    linkInvalid: 'Das ist kein gültiger Kopplungslink. Kopier ihn am Babygerät noch einmal.',
+    readyTitle: 'Bereit zum Verbinden',
+    ready: 'Danach laufen Bild, Ton und Alarm.',
+    testAlarm: 'Alarm testen',
     connect: 'Verbinden',
-    connecting: 'Verbinde … Die Überwachung ist noch nicht aktiv.',
-    connected: 'Verbunden. Die Überwachung ist aktiv.',
-    lost: 'Verbindung unterbrochen. Verbinde neu …',
-    lostFor: (duration: string) => `Unterbrochen seit ${duration} Minuten`,
-    retry: 'Jetzt neu verbinden',
-    link: (quality: LinkQuality, rtt: number | null, loss: number) =>
-      [
-        { good: 'Verbindung gut', fair: 'Verbindung mittelmäßig', poor: 'Verbindung schlecht' }[
-          quality
-        ],
-        rtt !== null && `Verzögerung ${rtt} ms`,
-        `Verlust ${loss} %`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    noMic: 'Das Mikrofon des Babygeräts liefert keinen Ton.',
-    noCamera: 'Die Kamera des Babygeräts liefert kein Bild.',
+    stopLong: 'Überwachung beenden',
+
+    connecting: 'Verbinde …',
+    notActive: 'Die Überwachung ist noch nicht aktiv.',
+    quiet: 'Ruhig',
+    loud: 'Laut',
+    loudDetail: (level: number, limit: number) => `Lautstärke ${level}, Grenze ${limit}.`,
+    lost: 'Kein Signal',
+    lostFor: (duration: string) => `Unterbrochen seit ${duration} Minuten. Neuer Versuch läuft.`,
+    noMic: 'Das Mikrofon des Babygeräts liefert keinen Ton. Prüfe das Babygerät.',
+    late: 'Warte',
+    lastSignal: (seconds: number) =>
+      `Letztes Signal vor ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
+    paused: (seconds: number) =>
+      `Geräuschalarm pausiert noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
+    muted: 'Ton ist aus',
+    mutedDetail: 'Der Browser spielt den Ton erst nach einem Tippen ab.',
     enableSound: 'Ton einschalten',
+    retry: 'Jetzt neu verbinden',
+    noCamera: 'Die Kamera des Babygeräts liefert kein Bild. Prüfe das Babygerät.',
+
     video: 'Live-Bild vom Babygerät',
-    settings: 'Alarm bei Verbindungsverlust',
-    lossSeconds: (seconds: number) => `Alarm nach ${seconds} Sekunden ohne Signal`,
-    qualitySettings: 'Bildqualität',
+    live: 'Live',
+    sounds: 'Geräusche',
+    soundNow: (level: number) => `Jetzt ${level}`,
+    limit: 'Grenze',
+    from: 'vor 30 Minuten',
+    to: 'jetzt',
+
+    alarm: 'Alarm',
+    alarmValue: (limit: number | null, seconds: number) =>
+      limit === null
+        ? `Ohne Signal nach ${seconds} Sekunden`
+        : `Ab Lautstärke ${limit}, ohne Signal nach ${seconds} Sekunden`,
+    noiseAlarm: 'Alarm bei Geräuschen',
+    noiseHint: 'Die Grenze ziehst du bei „Geräusche“, am besten bei ruhigem Zimmer.',
+    noiseSeconds: 'Mindestens so lange laut',
+    lossSeconds: 'Alarm ohne Signal nach',
+    seconds: (seconds: number) => `${number(seconds)} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`,
+    pauseHint: 'Nach dem Ausschalten pausiert der Geräuschalarm eine Minute.',
+
+    picture: 'Bild',
     quality: 'Qualität',
     qualities: {
-      audio: 'Nur Ton',
-      low: 'Niedrig (320×240, 10 Bilder/s)',
-      medium: 'Mittel (640×480, 15 Bilder/s)',
-      high: 'Hoch (1280×720, 24 Bilder/s)',
+      audio: { label: 'Nur Ton', frameRate: 0 },
+      low: { label: 'Niedrig', frameRate: 10 },
+      medium: { label: 'Mittel', frameRate: 15 },
+      high: { label: 'Hoch', frameRate: 24 },
     },
-    audioOnly: 'Nur Ton: Das Bild ist ausgeschaltet.',
+    frameRate: (rate: number) => `${rate} Bilder/s`,
+    pictureValue: (label: string, rate: number) =>
+      rate === 0 ? label : `${label}, ${rate} Bilder pro Sekunde`,
+    applyError: (error: string) =>
+      `Das Babygerät übernimmt die Einstellung nicht (${error}). Wähl eine andere.`,
+
+    display: 'Anzeige',
+    theme: 'Farben',
+    themes: { night: 'Nacht', day: 'Tag', red: 'Rot' } as Record<Theme, string>,
+    themeHint:
+      'Rot schont Augen, die sich an die Dunkelheit gewöhnt haben. Auch das Bild wird rot.',
+
+    tech: 'Technik',
+    techValue: (quality: LinkQuality | null, modes: string) =>
+      [
+        quality === null
+          ? 'Nicht verbunden'
+          : {
+              good: 'Verbindung gut',
+              fair: 'Verbindung mittelmäßig',
+              poor: 'Verbindung schlecht',
+            }[quality],
+        modes && `${modes} an`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    link: (rtt: number | null, loss: number) =>
+      [rtt !== null && `Verzögerung ${rtt} ms`, `Verlust ${loss} %`].filter(Boolean).join(' · '),
     applied: (width: number, height: number, frameRate: number, kbps: number) =>
       `Babygerät sendet: ${width}×${height}, ${frameRate} Bilder/s${kbps ? `, max. ${kbps} kbit/s` : ''}`,
-    applyError: (error: string) =>
-      `Das Babygerät konnte die Einstellung nicht übernehmen (${error}).`,
-    noiseSettings: 'Geräuschalarm',
-    noiseAlarm: 'Alarm bei Geräuschen',
-    noiseLevel: (level: number) => `Ab Lautstärke ${level}`,
-    noiseSeconds: (seconds: number) => `Mindestens ${number(seconds)} Sekunden lang laut`,
-    noiseHint:
-      'Beobachte die Lautstärke-Anzeige bei ruhigem Zimmer und stell den Wert deutlich darüber ein. Nach dem Ausschalten pausiert der Geräuschalarm eine Minute.',
-    testAlarm: 'Alarm testen',
+    appliedAudio: 'Babygerät sendet: nur Ton',
+  },
+
+  dark: {
+    title: 'Dunkles Zimmer',
+    off: 'Aus',
+    brighten: 'Bild aufhellen',
+    times: (gain: number) => `${number(gain)}×`,
+    brightened: (gain: number) => `Bild ${number(gain)}× aufgehellt`,
+    light: 'Rotes Nachtlicht',
+    lightHint: 'Färbt den Bildschirm des Babygeräts rot.',
+    lightValue: 'Rotes Nachtlicht an',
+    strength: 'Stärke des Nachtlichts',
+    percent: (value: number) => `${value} %`,
+    lightOn: (value: number) => `Nachtlicht leuchtet mit ${value} %`,
+    lightWaiting: 'Nachtlicht noch nicht aktiv oder am Babygerät weggetippt',
+    brightnessHint:
+      'Eine Webseite kann die Bildschirmhelligkeit nicht ändern. Stell sie am Babygerät selbst ein.',
+    viewFailed:
+      'Dieses Gerät kann das Bild nicht aufhellen. Nimm einen anderen Browser oder mach etwas Licht.',
   },
 
   night: {
-    title: 'Nachtlabor',
     intro:
-      'Testmodi für dunkle Räume. Alle lassen sich frei kombinieren. Notiere deine Ergebnisse, damit wir sie vergleichen können.',
+      'Testmodi für dunkle Räume. Du kannst sie frei kombinieren. Notiere deine Ergebnisse, damit wir sie vergleichen können.',
     enable: 'Einschalten',
     titles: {
       camera: 'N1 Belichtung der Kamera',
       rate: 'N2 Weniger Bilder pro Sekunde',
-      view: 'N3 Bild auf diesem Gerät aufhellen',
+      view: 'N3 Feinabstimmung beim Aufhellen',
       filter: 'N4 Bild am Babygerät aufhellen',
-      light: 'N5 Rotes Nachtlicht',
     },
     hints: {
       camera: 'Zeigt nur an, was die Kamera des Babygeräts anbietet.',
       rate: 'Zu testen: Belichtet die Kamera bei weniger Bildern pro Sekunde länger und wird dadurch heller?',
-      view: 'Hellt das empfangene Bild auf. Das Babygerät wird nicht belastet.',
+      view: 'Gilt für „Bild aufhellen“ unter „Dunkles Zimmer“. Das Babygerät wird nicht belastet.',
       filter:
         'Hellt das Bild vor der Übertragung auf. So gehen in dunklen Bereichen weniger Details verloren.',
-      light:
-        'Färbt den Bildschirm des Babygeräts rot. Eine Webseite kann die Bildschirmhelligkeit nicht ändern: Stell sie am Babygerät selbst ein, die App bestimmt nur Farbe und Stärke.',
     },
-    heat: 'Braucht am Babygerät mehr Akku und erzeugt Wärme. Nur mit Ladegerät und offen aufgestellt verwenden.',
+    heat: 'Braucht am Babygerät mehr Akku und erzeugt Wärme. Schließ das Ladegerät an und stell das Gerät offen auf.',
     controls: {
       exposureMode: 'Belichtungsmodus',
       exposureCompensation: 'Belichtungskorrektur',
@@ -177,7 +254,7 @@ const de = {
       'single-shot': 'Einmalig',
       continuous: 'Automatisch',
     } as Record<string, string>,
-    unsupported: 'wird von diesem Gerät nicht unterstützt',
+    unsupported: 'kann diese Kamera nicht',
     waitingForCaps: 'Warte auf Angaben des Babygeräts …',
     nothingReported: 'Die Kamera meldet keine Werte.',
     resetCamera: 'Kamera zurücksetzen',
@@ -186,12 +263,17 @@ const de = {
     cameraRate: (rate: number) => `Kamera liefert ${rate} Bilder/s`,
     split: 'Vergleich: links Original, rechts aufgehellt',
     filter: {
-      gain: (value: number) => `Verstärkung ${number(value)}×`,
-      gamma: (value: number) => `Gamma ${number(value)}`,
-      contrast: (value: number) => `Kontrast ${number(value)}`,
-      average: (value: number) =>
-        value === 1 ? 'Mittelung aus' : `Mittelung über ${value} Bilder`,
+      gain: 'Verstärkung',
+      gamma: 'Gamma',
+      contrast: 'Kontrast',
+      average: 'Mittelung',
       grayscale: 'Graustufen',
+    },
+    filterValue: {
+      gain: (value: number) => `${number(value)}×`,
+      gamma: number,
+      contrast: number,
+      average: (value: number) => (value === 1 ? 'Aus' : `${value} Bilder`),
     },
     describeFilter: ({ gain, gamma, contrast, average, grayscale }: Filter) =>
       [
@@ -209,19 +291,16 @@ const de = {
       canvas: (fps: number) => `Babygerät verarbeitet ${fps} Bilder/s (Canvas)`,
       failed: () => 'auf dem Babygerät nicht möglich, es sendet das Original',
     },
-    intensity: (value: number) => `Stärke ${value} %`,
     lightOn: (value: number) => `Rotlicht ${value} %`,
-    lightWaiting: 'Noch nicht aktiv oder am Babygerät weggetippt',
     received: (width: number, height: number, rate: number) =>
       `Empfangen: ${width}×${height}, ${rate} Bilder/s`,
-    viewFailed: 'Dieses Gerät kann das Bild nicht aufhellen (WebGL 2 fehlt).',
   },
 
   alarm: {
-    loss: 'Verbindung verloren!',
+    loss: 'Kein Signal',
     lossHint: 'Sieh nach dem Baby und prüfe das Babygerät.',
-    noise: 'Das Baby ist laut!',
-    noiseHint: 'Die eingestellte Lautstärke wurde überschritten.',
+    noise: 'Es ist laut',
+    noiseHint: (level: number, limit: number) => `Lautstärke ${level}, deine Grenze ist ${limit}.`,
     test: 'Testalarm',
     testHint: 'So klingt der Alarm. Ist er laut genug?',
     ack: 'Alarm ausschalten',
@@ -233,153 +312,219 @@ const de = {
 const en: typeof de = {
   locale: 'en',
   appName: 'Baby monitor',
-  back: 'Back',
+
+  places: { baby: 'With the baby', parent: 'With you' },
 
   home: {
     otherLanguage: 'Deutsch',
+    title: 'Where is this device?',
     intro: 'Picture and sound go directly from device to device. Nothing is stored.',
-    baby: 'Baby device',
-    babyHint: 'This device stays with the baby and sends picture and sound.',
-    parent: 'Parent device',
-    parentHint: 'This device shows the baby and raises the alarm.',
+    babyHint: 'Films and listens.',
+    parentHint: 'Shows the picture and raises the alarm.',
     paired: 'Paired',
-    waiting: 'No partner paired yet',
     unpaired: 'Not paired',
-    manage: 'Manage pairing',
+    manage: 'Pairing and safety note',
+    manageValue: (paired) => `${paired ? 'Paired' : 'Not paired'}. Not a certified safety device.`,
     resetHint:
-      'Deletes the pairing on this device. The old link becomes invalid once you also reset the baby device. After that, both devices have to be paired again: start the baby device and open the new QR code with the parent device.',
-    reset: 'Reset pairing',
+      'Deletes the pairing on this device. The old link stops working once you also reset the device with the baby. After that you pair both devices again.',
+    reset: 'Delete pairing',
     resetDone: 'Pairing deleted. Pair the devices again now.',
     disclaimer: 'Experimental project, not a certified medical or safety device.',
   },
 
   common: {
-    start: 'Start',
+    back: 'Back',
     stop: 'Stop',
-    foreground:
-      'Keep the screen on and this page open. Monitoring stops when the screen is locked or another app is open.',
-    noWakeLock:
-      'The screen cannot be kept on automatically here. Turn off auto-lock in the device settings.',
+    change: 'Change',
+    done: 'Done',
+    show: 'View',
+    hide: 'Close',
+    foreground: 'Keep the screen on and this page open. Otherwise monitoring stops.',
+    noWakeLock: 'The screen does not stay on by itself here. Turn off auto-lock.',
     noIdentity:
-      'This browser cannot store the pairing permanently (private window?). You will have to pair again after a reload.',
-    slow: 'This is taking longer than usual. Is the other device started? Is only one tab open there? It works most reliably when both devices are on the same Wi-Fi.',
-    level: 'Loudness',
+      'This browser does not remember the pairing. Open the page in a normal window, or you will have to pair again after a reload.',
+    slow: 'This is taking longer than usual. Check that the other device is running and has only one tab open. It works best when both devices are on the same Wi-Fi.',
+    noPicture: 'No current picture',
+    noPictureYet: 'No picture yet',
+    audioOnly: 'Sound only',
   },
 
   linkErrors: {
-    'peer-connect-failed':
-      'No direct connection possible. The network is probably blocking it. Connect both devices to the same Wi-Fi.',
+    'peer-connect-failed': 'No direct connection possible. Connect both devices to the same Wi-Fi.',
     'relay-failed':
       'The public servers that introduce the devices are not reachable. Check the internet connection. The app keeps trying.',
     'decrypt-failed': 'The key does not match. Pair the devices again.',
-    'room-full': 'Another device is already connected.',
+    'room-full': 'Another device is already connected. Stop it there first.',
   },
 
   baby: {
-    ready: 'Place the device near the baby, connect the charger and tap “Start”.',
-    starting: 'Starting camera and microphone …',
-    waiting: 'Waiting for parent device …',
-    connected: 'Parent device connected',
-    switchCamera: 'Switch camera',
-    dim: 'Dim screen',
+    readyTitle: 'Ready to start',
+    ready: 'Place the device near the baby and connect the charger.',
+    start: 'Start',
+    stopLong: 'Stop sending',
+    starting: 'Starting …',
+    startingDetail: 'Turning on camera and microphone.',
+    waiting: 'Waiting',
+    notPaired: 'No parent device paired yet.',
+    notConnected: 'The parent device is not connected.',
+    connected: 'Connected',
+    sending: 'The parent device receives picture and sound.',
+    sendingAudio: 'The parent device receives sound only.',
+    interrupted: 'Interrupted',
+    captureLost: 'The camera or microphone delivers nothing. Trying again.',
+    preview: 'Own preview',
+    dim: 'Dim the screen',
     wake: 'Tap to wake',
+    switchCamera: 'Switch camera',
     showPairing: 'Show QR code',
     hidePairing: 'Hide QR code',
-    captureLost: 'Camera or microphone interrupted. Trying again …',
-    preview: 'Own camera preview',
   },
 
   pairing: {
-    title: 'Pair the parent device',
-    how: 'Scan the code with the camera app of the parent device, or open the link there.',
-    warning: 'The link is the key: anyone who has it can watch until a parent device is paired.',
+    title: 'Get the second device',
+    how: 'Scan the code there with the camera app.',
+    warning: 'Anyone who has this code can watch until a parent device is paired.',
     alreadyPinned:
-      'A parent device is already paired. To use another one, reset the pairing on the start page.',
+      'A parent device is already paired. To use another one, delete the pairing on the start page first.',
     qrAlt: 'QR code with the pairing link',
     copy: 'Copy link',
-    copied: 'Copied',
-    copyFailed: 'Copying is not possible. Scan the QR code.',
+    copied: 'Link copied',
+    copyFailed: 'The link cannot be copied here. Scan the QR code.',
     share: 'Share link',
   },
 
   captureErrors: {
-    NotAllowedError:
-      'No access to camera and microphone. Allow both in the browser settings and try again.',
-    NotFoundError: 'No camera or no microphone found.',
+    NotAllowedError: 'No access to camera and microphone. Allow both in the browser and try again.',
+    NotFoundError: 'No camera or no microphone found. Connect both and try again.',
     NotReadableError: 'Another app is using the camera or microphone. Close it and try again.',
-    OverconstrainedError: 'This camera does not support the requested setting.',
-    SecurityError: 'Camera and microphone only work over a secure connection (HTTPS).',
-    default: 'The camera or microphone could not be started.',
+    OverconstrainedError:
+      'This camera does not support the requested setting. Choose another picture on the parent device.',
+    SecurityError: 'Camera and microphone need a secure connection. Open the page with https.',
+    default: 'The camera or microphone did not start. Try again.',
   },
 
   parent: {
+    linkTitle: 'Not paired yet',
     needLink:
-      'Open this page on the baby device, tap “Baby device” and “Start”. Then scan the QR code with the camera app, or paste the link here.',
+      'Open this page on the device with the baby and tap “With the baby” there. Then scan the QR code with the camera app, or paste the link here.',
     linkLabel: 'Pairing link',
-    linkSave: 'Pair',
-    linkInvalid: 'This is not a valid pairing link.',
-    ready: 'Ready. “Connect” starts picture, sound and alarm.',
+    linkPlaceholder: 'Paste the link from the baby device',
+    linkSave: 'Pair devices',
+    linkInvalid: 'This is not a valid pairing link. Copy it again on the baby device.',
+    readyTitle: 'Ready to connect',
+    ready: 'After that, picture, sound and alarm are running.',
+    testAlarm: 'Test alarm',
     connect: 'Connect',
-    connecting: 'Connecting … Monitoring is not active yet.',
-    connected: 'Connected. Monitoring is active.',
-    lost: 'Connection lost. Reconnecting …',
-    lostFor: (duration) => `Interrupted for ${duration} minutes`,
-    retry: 'Reconnect now',
-    link: (quality, rtt, loss) =>
-      [
-        { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection' }[quality],
-        rtt !== null && `Delay ${rtt} ms`,
-        `Loss ${loss}%`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    noMic: 'The microphone of the baby device delivers no sound.',
-    noCamera: 'The camera of the baby device delivers no picture.',
+    stopLong: 'Stop monitoring',
+
+    connecting: 'Connecting …',
+    notActive: 'Monitoring is not active yet.',
+    quiet: 'Quiet',
+    loud: 'Loud',
+    loudDetail: (level, limit) => `Loudness ${level}, limit ${limit}.`,
+    lost: 'No signal',
+    lostFor: (duration) => `Interrupted for ${duration} minutes. Trying again.`,
+    noMic: 'The microphone of the baby device delivers no sound. Check the baby device.',
+    late: 'Waiting',
+    lastSignal: (seconds) => `Last signal ${seconds} ${seconds === 1 ? 'second' : 'seconds'} ago.`,
+    paused: (seconds) =>
+      `Noise alarm paused for another ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
+    muted: 'Sound is off',
+    mutedDetail: 'The browser plays sound only after a tap.',
     enableSound: 'Turn on sound',
+    retry: 'Reconnect now',
+    noCamera: 'The camera of the baby device delivers no picture. Check the baby device.',
+
     video: 'Live picture from the baby device',
-    settings: 'Connection loss alarm',
-    lossSeconds: (seconds) => `Alarm after ${seconds} seconds without a signal`,
-    qualitySettings: 'Picture quality',
+    live: 'Live',
+    sounds: 'Sounds',
+    soundNow: (level) => `Now ${level}`,
+    limit: 'Limit',
+    from: '30 minutes ago',
+    to: 'now',
+
+    alarm: 'Alarm',
+    alarmValue: (limit, seconds) =>
+      limit === null
+        ? `Without a signal after ${seconds} seconds`
+        : `From loudness ${limit}, without a signal after ${seconds} seconds`,
+    noiseAlarm: 'Alarm on noise',
+    noiseHint: 'Drag the limit under “Sounds”, ideally while the room is quiet.',
+    noiseSeconds: 'Loud for at least',
+    lossSeconds: 'Alarm without a signal after',
+    seconds: (seconds) => `${number(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`,
+    pauseHint: 'After you turn an alarm off, the noise alarm pauses for one minute.',
+
+    picture: 'Picture',
     quality: 'Quality',
     qualities: {
-      audio: 'Sound only',
-      low: 'Low (320×240, 10 fps)',
-      medium: 'Medium (640×480, 15 fps)',
-      high: 'High (1280×720, 24 fps)',
+      audio: { label: 'Sound only', frameRate: 0 },
+      low: { label: 'Low', frameRate: 10 },
+      medium: { label: 'Medium', frameRate: 15 },
+      high: { label: 'High', frameRate: 24 },
     },
-    audioOnly: 'Sound only: the picture is turned off.',
+    frameRate: (rate) => `${rate} fps`,
+    pictureValue: (label, rate) => (rate === 0 ? label : `${label}, ${rate} frames per second`),
+    applyError: (error) =>
+      `The baby device does not accept the setting (${error}). Choose another one.`,
+
+    display: 'Display',
+    theme: 'Colors',
+    themes: { night: 'Night', day: 'Day', red: 'Red' },
+    themeHint: 'Red spares eyes that are used to the dark. The picture turns red as well.',
+
+    tech: 'Technical details',
+    techValue: (quality, modes) =>
+      [
+        quality === null
+          ? 'Not connected'
+          : { good: 'Good connection', fair: 'Fair connection', poor: 'Poor connection' }[quality],
+        modes && `${modes} on`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    link: (rtt, loss) =>
+      [rtt !== null && `Delay ${rtt} ms`, `Loss ${loss}%`].filter(Boolean).join(' · '),
     applied: (width, height, frameRate, kbps) =>
       `Baby device sends: ${width}×${height}, ${frameRate} fps${kbps ? `, max. ${kbps} kbit/s` : ''}`,
-    applyError: (error) => `The baby device could not apply the setting (${error}).`,
-    noiseSettings: 'Noise alarm',
-    noiseAlarm: 'Alarm on noise',
-    noiseLevel: (level) => `From loudness ${level}`,
-    noiseSeconds: (seconds) => `Loud for at least ${number(seconds)} seconds`,
-    noiseHint:
-      'Watch the loudness meter while the room is quiet, and set the value well above it. After you turn an alarm off, the noise alarm pauses for one minute.',
-    testAlarm: 'Test alarm',
+    appliedAudio: 'Baby device sends: sound only',
+  },
+
+  dark: {
+    title: 'Dark room',
+    off: 'Off',
+    brighten: 'Brighten the picture',
+    times: (gain) => `${number(gain)}×`,
+    brightened: (gain) => `Picture brightened ${number(gain)}×`,
+    light: 'Red night light',
+    lightHint: 'Turns the screen of the baby device red.',
+    lightValue: 'Red night light on',
+    strength: 'Strength of the night light',
+    percent: (value) => `${value}%`,
+    lightOn: (value) => `Night light is showing at ${value}%`,
+    lightWaiting: 'Night light not active yet, or dismissed on the baby device',
+    brightnessHint:
+      'A web page cannot change the screen brightness. Set it on the baby device yourself.',
+    viewFailed:
+      'This device cannot brighten the picture. Use another browser or turn on a little light.',
   },
 
   night: {
-    title: 'Night lab',
     intro:
       'Test modes for dark rooms. All of them can be combined. Write down your results so they can be compared.',
     enable: 'Turn on',
     titles: {
       camera: 'N1 Camera exposure',
       rate: 'N2 Fewer frames per second',
-      view: 'N3 Brighten the picture on this device',
+      view: 'N3 Fine-tuning for brightening',
       filter: 'N4 Brighten the picture on the baby device',
-      light: 'N5 Red night light',
     },
     hints: {
       camera: 'Shows only what the camera of the baby device offers.',
       rate: 'To be tested: does the camera expose longer with fewer frames per second, and does the picture get brighter?',
-      view: 'Brightens the received picture. No extra load for the baby device.',
+      view: 'Applies to “Brighten the picture” under “Dark room”. No extra load for the baby device.',
       filter:
         'Brightens the picture before it is sent, so fewer details get lost in the dark areas.',
-      light:
-        'Turns the screen of the baby device red. A web page cannot change the screen brightness: set it on the baby device yourself, the app only controls color and strength.',
     },
     heat: 'Uses more battery on the baby device and creates heat. Use it only with a charger and in an open place.',
     controls: {
@@ -397,7 +542,7 @@ const en: typeof de = {
       'single-shot': 'Once',
       continuous: 'Automatic',
     },
-    unsupported: 'not supported by this device',
+    unsupported: 'not offered by this camera',
     waitingForCaps: 'Waiting for details from the baby device …',
     nothingReported: 'The camera reports no values.',
     resetCamera: 'Reset camera',
@@ -406,11 +551,17 @@ const en: typeof de = {
     cameraRate: (rate) => `Camera delivers ${rate} fps`,
     split: 'Compare: original on the left, brightened on the right',
     filter: {
-      gain: (value) => `Gain ${number(value)}×`,
-      gamma: (value) => `Gamma ${number(value)}`,
-      contrast: (value) => `Contrast ${number(value)}`,
-      average: (value) => (value === 1 ? 'Averaging off' : `Averaging over ${value} frames`),
+      gain: 'Gain',
+      gamma: 'Gamma',
+      contrast: 'Contrast',
+      average: 'Averaging',
       grayscale: 'Grayscale',
+    },
+    filterValue: {
+      gain: (value) => `${number(value)}×`,
+      gamma: number,
+      contrast: number,
+      average: (value) => (value === 1 ? 'Off' : `${value} frames`),
     },
     describeFilter: ({ gain, gamma, contrast, average, grayscale }) =>
       [
@@ -428,18 +579,15 @@ const en: typeof de = {
       canvas: (fps) => `Baby device processes ${fps} fps (canvas)`,
       failed: () => 'not possible on the baby device, it sends the original',
     },
-    intensity: (value) => `Strength ${value}%`,
     lightOn: (value) => `Red light ${value}%`,
-    lightWaiting: 'Not active yet, or dismissed on the baby device',
     received: (width, height, rate) => `Received: ${width}×${height}, ${rate} fps`,
-    viewFailed: 'This device cannot brighten the picture (WebGL 2 is missing).',
   },
 
   alarm: {
-    loss: 'Connection lost!',
+    loss: 'No signal',
     lossHint: 'Look after the baby and check the baby device.',
-    noise: 'The baby is loud!',
-    noiseHint: 'The loudness limit was exceeded.',
+    noise: 'It is loud',
+    noiseHint: (level, limit) => `Loudness ${level}, your limit is ${limit}.`,
     test: 'Test alarm',
     testHint: 'This is what the alarm sounds like. Is it loud enough?',
     ack: 'Turn off alarm',

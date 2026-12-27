@@ -1,9 +1,11 @@
-import './style.css'
+import './styles/tokens.css'
+import './styles/components.css'
+import './styles/layout.css'
 import { setLanguage, type Language } from './i18n'
 import { mergePairing, parseLink } from './pairing'
 import { loadPairing, loadSettings, savePairing, saveSettings, type Role } from './storage'
 import { babyScreen } from './ui/baby'
-import { noop } from './ui/components'
+import { noop } from './ui/dom'
 import { homeScreen } from './ui/home'
 import { parentScreen } from './ui/parent'
 
@@ -13,8 +15,10 @@ let dispose: () => void = noop
 const goHome = (): void => {
   location.hash = ''
 }
-const goTo = (role: Role): void => {
-  location.hash = role
+/** Renders at once: a first start asks for the camera, which has to happen inside the tap. */
+const open = (role: Role): void => {
+  history.pushState(null, '', `#${role}`)
+  render(true)
 }
 
 const changeLanguage = (language: Language): void => {
@@ -31,16 +35,25 @@ const consumePairingLink = (): void => {
   history.replaceState(null, '', `${location.pathname}${location.search}#parent`)
 }
 
+/** Once paired, a device keeps its place, so the app opens with the start button. */
+const returnToPlace = (): void => {
+  const { place } = loadSettings()
+  if (location.hash === '' && place && loadPairing(place)?.pin) {
+    history.replaceState(null, '', `#${place}`)
+  }
+}
+
 // The role lives in the fragment, so a reload leads straight back to the start button.
-const render = (): void => {
+const render = (chosen = false): void => {
   consumePairingLink()
   dispose()
   root.replaceChildren()
-  if (location.hash === '#baby') dispose = babyScreen(root, goHome)
+  if (location.hash === '#baby') dispose = babyScreen(root, goHome, chosen)
   else if (location.hash === '#parent') dispose = parentScreen(root, goHome)
-  else dispose = homeScreen(root, goTo, changeLanguage)
+  else dispose = homeScreen(root, open, changeLanguage)
 }
 
-window.addEventListener('hashchange', render)
+window.addEventListener('hashchange', () => render())
 setLanguage(loadSettings().language)
+returnToPlace()
 render()

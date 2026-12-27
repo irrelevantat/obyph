@@ -13,13 +13,16 @@ become part of the product. The torch is never used.
 | N4   | The same filter before encoding                               | Baby device GPU    |
 | N5   | Dim red screen as a night light                               | Baby device screen |
 
+N1, N2, N4 and the fine-tuning of N3 are under "Technik". The strength of N3 ("Bild aufhellen") and N5
+("Rotes Nachtlicht") are under "Dunkles Zimmer".
+
 ## Procedure
 
 1. Put the baby device on a charger, 1–2 m from a doll or a similar object. Fix its position.
 2. Write down the light: a lux meter app, or a description ("door ajar, hall light on").
 3. Set the quality to "Mittel" and turn all modes off. Wait 30 s and record the baseline.
 4. Turn on **one** mode, wait 30 s for the exposure to settle, and record a row. Copy the parameters
-   from the line below the picture.
+   from the line that starts with "Empfangen" under "Technik".
 5. Test the promising modes in combination, for example N2 + N3, N2 + N4, and N5 + N3.
 6. For battery and heat, run each candidate for at least 1 hour, unplugged and starting at 100 %.
 

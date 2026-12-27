@@ -23,4 +23,9 @@ export class NoiseDetector {
     this.pausedUntil = now + durationMs
     this.loudSince = null
   }
+
+  /** Remaining pause in milliseconds, 0 if there is none. */
+  pausedFor(now: number): number {
+    return Math.max(0, this.pausedUntil - now)
+  }
 }

@@ -33,16 +33,14 @@ export class LevelMeter {
   private readonly timer: number
   private peak = 0
 
-  constructor(track: MediaStreamTrack, onLevel: (level: number) => void) {
+  constructor(track: MediaStreamTrack) {
     this.source = new MediaStreamAudioSourceNode(this.context, {
       mediaStream: new MediaStream([track]),
     })
     this.source.connect(this.analyser)
     this.timer = window.setInterval(() => {
       this.analyser.getFloatTimeDomainData(this.samples)
-      const level = peakLevel(this.samples)
-      this.peak = Math.max(this.peak, level)
-      onLevel(level)
+      this.peak = Math.max(this.peak, peakLevel(this.samples))
     }, SAMPLE_MS)
   }
 

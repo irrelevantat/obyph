@@ -42,7 +42,9 @@ export const test = base.extend<{ devices: Devices }>({
 export const startBaby = async (devices: Devices, context: BrowserContext): Promise<Page> => {
   const page = await devices.open(context, '/#baby')
   await page.getByRole('button', { name: 'Starten' }).click()
-  await expect(page.getByText('Warte auf Elterngerät')).toBeVisible()
+  await expect(
+    page.getByText(/Noch kein Elterngerät|Elterngerät ist nicht|Elterngerät empfängt/),
+  ).toBeVisible()
   return page
 }
 
@@ -53,14 +55,15 @@ export const pairingLink = (page: Page): Promise<string> =>
   })
 
 export const connect = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Verbinden' }).click()
+  await page.getByRole('button', { name: 'Verbinden', exact: true }).click()
 }
 
 export const expectLive = async (page: Page): Promise<void> => {
-  await expect(page.getByText('Die Überwachung ist aktiv')).toBeVisible()
+  // The fake microphone beeps, so the state can be quiet or loud.
+  await expect(page.locator('.ob-state')).toHaveAttribute('data-state', /watch|loud/)
   await expect
     .poll(() =>
-      page.locator('video.live').evaluate((video: HTMLVideoElement) => {
+      page.locator('video').evaluate((video: HTMLVideoElement) => {
         const stream = video.srcObject as MediaStream
         return (
           video.videoWidth > 0 &&
@@ -71,9 +74,22 @@ export const expectLive = async (page: Page): Promise<void> => {
       }),
     )
     .toBe(true)
-  const time = () => page.locator('video.live').evaluate((v: HTMLVideoElement) => v.currentTime)
+  const time = () => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)
   const before = await time()
   await expect.poll(time).toBeGreaterThan(before)
+}
+
+/** Opens a settings block by its title. */
+export const openTray = async (page: Page, title: string): Promise<void> => {
+  await page.locator('summary').filter({ hasText: title }).click()
+}
+
+/** Sets the alarm limit in the sound strip. */
+export const setLimit = async (page: Page, limit: number): Promise<void> => {
+  const line = page.getByRole('slider', { name: 'Grenze' })
+  await line.press('Home')
+  for (let i = 5; i < limit; i++) await line.press('ArrowUp')
+  await expect(line).toHaveAttribute('aria-valuenow', String(limit))
 }
 
 /** Baby and parent, paired and streaming. */
