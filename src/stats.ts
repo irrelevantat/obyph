@@ -4,15 +4,68 @@ export interface ReceivedVideo {
   frameRate: number
 }
 
-type InboundVideo = RTCInboundRtpStreamStats & { type: string }
+export type LinkQuality = 'good' | 'fair' | 'poor'
 
-/** What really arrives, as opposed to what the baby device was asked to send. */
-export const readReceivedVideo = (report: RTCStatsReport): ReceivedVideo | null => {
-  for (const entry of report.values() as Iterable<InboundVideo>) {
-    if (entry.type === 'inbound-rtp' && entry.kind === 'video') {
-      const { frameWidth = 0, frameHeight = 0, framesPerSecond = 0 } = entry
-      return { width: frameWidth, height: frameHeight, frameRate: Math.round(framesPerSecond) }
+export interface LinkStats {
+  video: ReceivedVideo | null
+  /** Round trip time in milliseconds, null if unknown. */
+  rtt: number | null
+  /** Lost packets since the last report, in percent. */
+  loss: number
+  quality: LinkQuality
+}
+
+interface Entry {
+  id: string
+  type: string
+  kind?: string
+  nominated?: boolean
+  state?: string
+  currentRoundTripTime?: number
+  packetsLost?: number
+  packetsReceived?: number
+  frameWidth?: number
+  frameHeight?: number
+  framesPerSecond?: number
+}
+
+export const rateLink = (rtt: number | null, loss: number): LinkQuality => {
+  if ((rtt ?? 0) > 400 || loss > 8) return 'poor'
+  if ((rtt ?? 0) > 150 || loss > 2) return 'fair'
+  return 'good'
+}
+
+/** Turns WebRTC statistics into the few numbers people can use. Feed it one connection's reports. */
+export class StatsReader {
+  private lost = 0
+  private received = 0
+
+  read(report: Iterable<Entry>): LinkStats {
+    let video: ReceivedVideo | null = null
+    let rtt: number | null = null
+    let lost = 0
+    let received = 0
+    for (const entry of report) {
+      if (entry.type === 'candidate-pair' && entry.nominated && entry.state === 'succeeded') {
+        if (entry.currentRoundTripTime !== undefined) {
+          rtt = Math.round(entry.currentRoundTripTime * 1000)
+        }
+      }
+      if (entry.type !== 'inbound-rtp') continue
+      lost += entry.packetsLost ?? 0
+      received += entry.packetsReceived ?? 0
+      if (entry.kind === 'video') {
+        const { frameWidth = 0, frameHeight = 0, framesPerSecond = 0 } = entry
+        video = { width: frameWidth, height: frameHeight, frameRate: Math.round(framesPerSecond) }
+      }
     }
+    // The lost counter can go down when late packets arrive after all.
+    const newLost = Math.max(0, lost - this.lost)
+    const newReceived = Math.max(0, received - this.received)
+    this.lost = lost
+    this.received = received
+    const total = newLost + newReceived
+    const loss = total === 0 ? 0 : Math.round((newLost / total) * 100)
+    return { video, rtt, loss, quality: rateLink(rtt, loss) }
   }
-  return null
 }

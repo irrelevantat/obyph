@@ -46,6 +46,8 @@ pairing link and paste it into the Home Screen app instead.
 **Dark room:** the "Nachtlabor" panel on the parent device has five experimental modes for more
 visible pictures. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
+The interface is German by default. The start page has a switch to English.
+
 ## Privacy model
 
 - Media is never relayed through or stored on any server. There is deliberately no TURN server.

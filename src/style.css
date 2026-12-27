@@ -348,3 +348,29 @@ input[type='range'] {
     background: #2b0000;
   }
 }
+
+.link-quality::before {
+  content: '●';
+  margin-right: 0.4rem;
+  color: var(--ok);
+}
+
+.link-quality[data-quality='fair']::before {
+  color: var(--warn);
+}
+
+.link-quality[data-quality='poor']::before {
+  color: var(--error);
+}
+
+.language {
+  float: right;
+}
+
+/* The alarm stays unmistakable without flashing: a solid color with a heavy frame. */
+@media (prefers-reduced-motion: reduce) {
+  .alarm {
+    animation: none;
+    border: 1.5rem solid #fff;
+  }
+}

@@ -11,7 +11,7 @@ import { FilteredView } from '../media/night/view'
 import { NoiseDetector } from '../noise'
 import { mergePairing, parseLink, type Pairing } from '../pairing'
 import { PartnerLink } from '../room'
-import { readReceivedVideo } from '../stats'
+import { StatsReader } from '../stats'
 import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
@@ -31,6 +31,11 @@ import { nightLab } from './night-lab'
 
 const CHECK_MS = 250
 const STATS_MS = 1000
+
+const formatDuration = (ms: number): string => {
+  const seconds = Math.floor(ms / 1000)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
 
 export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void) => {
   let endSession: () => void = noop
@@ -102,6 +107,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     let disposed = false
     let micOk = true
     let slowTimer = 0
+    let lostSince: number | null = null
+    let stats = new StatsReader()
 
     const video = h('video', {
       className: 'live stale',
@@ -120,6 +127,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     })
     const placeholder = h('p', { className: 'placeholder', hidden: true }, t.parent.audioOnly)
     const applied = notice('muted')
+    const linkQuality = notice('muted link-quality', false)
+    const lostFor = notice('muted', false)
+    const retry = button(t.parent.retry, () => link.reconnect())
+    retry.hidden = true
     const showQuality = () => {
       const audioOnly = settings.quality === 'audio'
       placeholder.hidden = !audioOnly
@@ -154,10 +165,14 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
 
     const raiseLoss = () => {
       if (link.connected && !micOk) {
+        status.set(t.parent.noMic)
+        status.element.classList.remove('ok')
         alarm.open('loss', t.parent.noMic)
         return
       }
       showConnecting(t.parent.lost)
+      lostSince = Date.now()
+      retry.hidden = false
       alarm.open('loss')
     }
 
@@ -166,6 +181,9 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       status.set(t.parent.connected)
       status.element.classList.add('ok')
       problem.set(null)
+      lostSince = null
+      lostFor.set(null)
+      retry.hidden = true
       video.classList.remove('stale')
       alarm.markRecovered()
     }
@@ -221,13 +239,21 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     }, CHECK_MS)
 
     const statsTimer = window.setInterval(() => {
+      if (lostSince) lostFor.set(t.parent.lostFor(formatDuration(Date.now() - lostSince)))
       const { connection } = link
       if (!connection) {
+        stats = new StatsReader()
         lab.setReceived(null)
+        linkQuality.set(null)
         return
       }
       void connection.getStats().then(
-        (report) => lab.setReceived(readReceivedVideo(report)),
+        (report) => {
+          const { video: received, rtt, loss, quality } = stats.read(report.values())
+          lab.setReceived(received)
+          linkQuality.set(t.parent.link(quality, rtt, loss))
+          linkQuality.element.dataset.quality = quality
+        },
         () => undefined,
       )
     }, STATS_MS)
@@ -238,6 +264,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     root.replaceChildren(
       h('h1', {}, t.home.parent),
       status.element,
+      lostFor.element,
+      retry,
       deviceProblem.element,
       problem.element,
       wakeNotice.element,
@@ -245,6 +273,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       h('div', { className: 'stage' }, video, view.canvas, placeholder),
       lab.summary,
       enableSound,
+      linkQuality.element,
       level.element,
       disclosure(
         t.parent.qualitySettings,

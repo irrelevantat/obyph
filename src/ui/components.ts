@@ -19,11 +19,15 @@ export const button = (
   className = 'secondary',
 ): HTMLButtonElement => h('button', { type: 'button', className, onclick }, label)
 
-/** A text line that hides itself while empty and is announced by screen readers. */
+/**
+ * A text line that hides itself while empty. Screen readers announce changes, unless `live` is off
+ * for values that change all the time.
+ */
 export const notice = (
   className: string,
+  live = true,
 ): { element: HTMLElement; set: (text: string | null) => void } => {
-  const element = h('p', { className, hidden: true, role: 'status' })
+  const element = h('p', { className, hidden: true, role: live ? 'status' : null })
   return {
     element,
     set: (text) => {

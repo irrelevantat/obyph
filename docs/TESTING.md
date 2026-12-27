@@ -73,3 +73,16 @@ Manual: follow [NIGHT-MODE-TESTS.md](NIGHT-MODE-TESTS.md), and in addition:
 - [ ] N4 on for 1 hour: no overheating, and the frame rate stays stable.
 - [ ] N3 on an iPhone parent and in desktop Safari and Firefox.
 - [ ] N5: the red screen appears within 2 s, a tap wakes the device, the parent notices it.
+
+## Iteration 5: polish
+
+Automated: language switch, manifest, connection quality, retry, pasted link, alarm focus, reduced
+motion.
+
+Manual:
+
+- [ ] iPhone: "Add to Home Screen" shows the icon and name, and starts without browser bars.
+- [ ] As a Home Screen app: camera permission, pairing by pasted link, wake lock.
+- [ ] VoiceOver: the alarm is announced, and its button is reachable at once.
+- [ ] The connection indicator gets worse when you walk away from the router.
+- [ ] English texts read well on all screens.

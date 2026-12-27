@@ -1,4 +1,5 @@
 import { LOSS_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
+import { isLanguage, type Language } from './i18n'
 import {
   DEFAULT_LIGHT,
   DEFAULT_NIGHT,
@@ -25,6 +26,7 @@ export interface Settings {
   night: NightSettings
   view: ViewSettings
   light: LightSettings
+  language: Language
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   night: DEFAULT_NIGHT,
   view: DEFAULT_VIEW,
   light: DEFAULT_LIGHT,
+  language: 'de',
 }
 
 const numberIn =
@@ -53,6 +56,7 @@ const parsers: { [K in keyof Settings]: (value: unknown) => Settings[K] | null }
   night: parseNight,
   view: parseView,
   light: parseLight,
+  language: (value) => (isLanguage(value) ? value : null),
 }
 
 const PREFIX = 'obyph.v1.'

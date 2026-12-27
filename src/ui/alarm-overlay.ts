@@ -25,6 +25,7 @@ export class AlarmOverlay {
     'primary',
   )
   active: AlarmKind | 'test' | null = null
+  private focusBefore: Element | null = null
   readonly element = h(
     'div',
     { className: 'alarm', hidden: true, role: 'alertdialog' },
@@ -37,9 +38,15 @@ export class AlarmOverlay {
 
   constructor(private readonly onAcknowledged: (kind: AlarmKind | 'test') => void) {
     this.element.setAttribute('aria-labelledby', 'alarm-title')
+    this.element.ariaModal = 'true'
+    // The only control. Tab must not lead behind the overlay.
+    this.element.onkeydown = (event) => {
+      if (event.key === 'Tab') event.preventDefault()
+    }
   }
 
   open(kind: AlarmKind | 'test', detail?: string): void {
+    if (!this.active) this.focusBefore = document.activeElement
     this.active = kind
     const [title, hint] = TEXTS[kind]()
     this.title.textContent = title
@@ -63,5 +70,7 @@ export class AlarmOverlay {
     this.active = null
     this.sound.stop()
     this.element.hidden = true
+    if (this.focusBefore instanceof HTMLElement) this.focusBefore.focus()
+    this.focusBefore = null
   }
 }

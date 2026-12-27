@@ -51,6 +51,11 @@ export class PartnerLink {
     this.leave()
   }
 
+  /** For impatient users. Does nothing while connected. */
+  reconnect(): void {
+    if (!this.partner) this.rejoin()
+  }
+
   get connected(): boolean {
     return this.partner !== null
   }

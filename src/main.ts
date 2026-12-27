@@ -1,6 +1,7 @@
 import './style.css'
+import { setLanguage, type Language } from './i18n'
 import { mergePairing, parseLink } from './pairing'
-import { loadPairing, savePairing, type Role } from './storage'
+import { loadPairing, loadSettings, savePairing, saveSettings, type Role } from './storage'
 import { babyScreen } from './ui/baby'
 import { noop } from './ui/components'
 import { homeScreen } from './ui/home'
@@ -14,6 +15,12 @@ const goHome = (): void => {
 }
 const goTo = (role: Role): void => {
   location.hash = role
+}
+
+const changeLanguage = (language: Language): void => {
+  saveSettings({ language })
+  setLanguage(language)
+  render()
 }
 
 /** Stores a pairing link and removes it from the address bar and the history entry. */
@@ -31,8 +38,9 @@ const render = (): void => {
   root.replaceChildren()
   if (location.hash === '#baby') dispose = babyScreen(root, goHome)
   else if (location.hash === '#parent') dispose = parentScreen(root, goHome)
-  else dispose = homeScreen(root, goTo)
+  else dispose = homeScreen(root, goTo, changeLanguage)
 }
 
 window.addEventListener('hashchange', render)
+setLanguage(loadSettings().language)
 render()

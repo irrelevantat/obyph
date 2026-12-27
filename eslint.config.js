@@ -7,6 +7,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   prettier,
+  { files: ['scripts/**'], languageOptions: { globals: { URL: 'readonly' } } },
   {
     rules: {
       'no-console': 'error',

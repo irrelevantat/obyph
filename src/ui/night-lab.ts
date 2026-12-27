@@ -52,10 +52,10 @@ const describeValues = (values: CameraValues): string =>
  * object, `change` stores and applies an update.
  */
 export const nightLab = (settings: Settings, change: (update: NightChange) => void) => {
-  const summary = notice('muted summary')
-  const received = notice('muted')
+  const summary = notice('muted summary', false)
+  const received = notice('muted', false)
   const active = Object.fromEntries(
-    ['camera', 'rate', 'view', 'filter', 'light'].map((mode) => [mode, notice('active')]),
+    ['camera', 'rate', 'view', 'filter', 'light'].map((mode) => [mode, notice('active', false)]),
   ) as Record<'camera' | 'rate' | 'view' | 'filter' | 'light', ReturnType<typeof notice>>
   const cameraControls = h('div')
   let caps: CameraCaps | null = null

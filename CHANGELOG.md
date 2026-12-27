@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
+  time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on
   the parent device, filter on the baby device, red night light) and a test protocol.
 - Iteration 3: video quality presets, chosen on the parent device; the baby device reports what it
