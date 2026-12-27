@@ -185,13 +185,22 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
 
   private func acknowledged() { onAcknowledge?() }
 
+  // Not the async versions of these methods. They would report back on another thread, and UIKit
+  // insists on the main thread.
   nonisolated func userNotificationCenter(
-    _: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-  ) async {
-    if response.actionIdentifier == Self.acknowledge { await acknowledged() }
+    _: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    let isAcknowledged = response.actionIdentifier == Self.acknowledge
+    nonisolated(unsafe) let done = done
+    DispatchQueue.main.async {
+      if isAcknowledged { self.acknowledged() }
+      done()
+    }
   }
 
   nonisolated func userNotificationCenter(
-    _: UNUserNotificationCenter, willPresent _: UNNotification
-  ) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+    _: UNUserNotificationCenter, willPresent _: UNNotification,
+    withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void
+  ) { done([.banner, .list, .sound]) }
 }

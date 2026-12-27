@@ -308,7 +308,7 @@ extension ProcessInfo.ThermalState {
 }
 
 /// Finds out whether the graphics chip may be used right now.
-private final class GraphicsCheck {
+private final class GraphicsCheck: @unchecked Sendable {
   private let queue = MTLCreateSystemDefaultDevice()?.makeCommandQueue()
 
   func run() async -> String {
