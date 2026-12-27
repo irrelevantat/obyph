@@ -53,6 +53,10 @@ noise and for motion. Motion is measured on the parent device and needs a pictur
 with "Nur Ton". Shadows, fans and pets can trigger it, and a still picture says nothing about how the
 baby is.
 
+**A closer look:** enlarge the picture on the parent device with two fingers or a double tap, on a
+computer with Ctrl and the mouse wheel or a double click, or with "Vergrößern" on the picture. Drag it
+to see another part. The alarms do not depend on what is shown.
+
 **Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 

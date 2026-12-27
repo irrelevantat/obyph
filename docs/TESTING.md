@@ -147,3 +147,25 @@ Manual:
 - [ ] VoiceOver: the alarm is announced, and its button is reachable at once.
 - [ ] The connection indicator gets worse when you walk away from the router.
 - [ ] English texts read well on all screens.
+
+## Zoom
+
+Automated in Chromium with real touch, mouse, wheel and key events: pinch, drag and double tap,
+scrolling at 1×, buttons, focus and announcements, upright pictures, a turned phone, reconnection and
+other qualities, brightened picture and comparison, reduced motion. Safari's own pinch events are only
+imitated. **The gestures have never run on a real iPhone.**
+
+Manual, with an iPhone as the parent device unless noted:
+
+- [ ] Pinch: the spot between the fingers stays there. The page keeps its size, no video player opens.
+- [ ] Lift one finger after a pinch: the other one moves the picture on, without a jump.
+- [ ] At 1×, a swipe up or down on the picture scrolls the page.
+- [ ] Enlarged, swipe from the left and right edge of the screen: the picture moves, and Safari does
+      not go back a page. The same as a Home Screen app.
+- [ ] Double tap: the tapped spot comes closer. Another double tap shows everything.
+- [ ] Turn the phone while enlarged: the same spot stays in view, and the page can still be scrolled.
+- [ ] Turn the baby iPhone upright: an enlarged picture never shows more black than before.
+- [ ] The same with a brightened picture, with the comparison and in the red theme. It stays smooth.
+- [ ] An alarm covers an enlarged picture. Afterwards the same section is there again.
+- [ ] VoiceOver: the buttons on the picture are read out, and so is the new factor.
+- [ ] Safari on a Mac: pinch and scroll on the trackpad. Firefox: pinch, Ctrl and wheel, double click.

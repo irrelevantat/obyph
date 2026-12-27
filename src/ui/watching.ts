@@ -54,29 +54,28 @@ export const STAGE_SHAPES: Record<StageMode, State> = {
 
 /** The picture. Unless it is live it disappears: a frozen frame must never pass for a live one. */
 export const stage = (...picture: Child[]) => {
-  const caption = h('figcaption', { className: 'ob-stage-caption label' })
-  const cover = h('div', { className: 'ob-stage-off' })
-  /** Buttons that act on the picture. Only there while it is live. */
+  const content = h('div', { className: 'ob-stage-picture' }, ...picture)
+  const title = h('span')
+  const caption = h('figcaption', { className: 'ob-stage-caption label' }, title)
   const actions = h('div', { className: 'ob-stage-actions' })
-  const element = h(
-    'figure',
-    { className: 'ob-stage' },
-    h('div', { className: 'ob-stage-picture' }, ...picture),
-    caption,
-    actions,
-    cover,
-  )
+  const cover = h('div', { className: 'ob-stage-off' })
+  const element = h('figure', { className: 'ob-stage' }, content, caption, actions, cover)
   let shown = ''
   return {
     element,
+    content,
+    /** What is seen here. More labels can be added behind the first one. */
+    caption,
+    /** For `stageButton`s. They are there as long as the picture is live. */
     actions,
     set: (mode: StageMode, text: string) => {
       if (shown === mode + text) return
       shown = mode + text
       const live = mode === 'live'
       element.dataset.mode = mode
-      caption.textContent = live ? text : ''
+      title.textContent = live ? text : ''
       caption.hidden = !live
+      actions.hidden = !live
       cover.hidden = live
       cover.replaceChildren(
         ...(live
@@ -86,6 +85,16 @@ export const stage = (...picture: Child[]) => {
     },
   }
 }
+
+export type Stage = ReturnType<typeof stage>
+
+/** A button on the picture. It is as high as any other, but only its label covers the picture. */
+export const stageButton = (label: string, onClick: () => void): HTMLButtonElement =>
+  h(
+    'button',
+    { type: 'button', className: 'label ob-stage-button', onclick: onClick },
+    h('span', {}, label),
+  )
 
 export interface SoundStripOptions {
   label: string

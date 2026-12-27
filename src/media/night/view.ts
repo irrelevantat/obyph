@@ -19,6 +19,8 @@ export class FilteredView {
 
   set(settings: ViewSettings): void {
     this.settings = settings
+    // The style sheet cuts the canvas, so the raw video below it is seen beside the filtered one.
+    this.canvas.classList.toggle('split', settings.split)
     if (!settings.on) this.stop()
     else if (!this.stopFrames) this.stopFrames = onVideoFrames(this.video, () => this.draw())
   }
@@ -35,7 +37,7 @@ export class FilteredView {
     try {
       this.renderer ??= new NightRenderer(this.canvas)
       const { videoWidth, videoHeight } = video
-      this.renderer.render(video, videoWidth, videoHeight, settings.filter, settings.split)
+      this.renderer.render(video, videoWidth, videoHeight, settings.filter)
       this.canvas.hidden = false
     } catch {
       // The plain video below the canvas becomes visible again.

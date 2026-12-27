@@ -186,3 +186,39 @@ test('the motion alarm keeps watching while the picture floats', async ({ device
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   await expectLive(parent)
 })
+
+test('an enlarged picture floats as a whole, and the motion alarm still sees all of it', async ({
+  devices,
+}) => {
+  const { parent } = await pairedDevices(devices)
+  const content = parent.locator('.ob-stage-picture')
+  const zoom = () => content.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a)
+  const enlarge = parent.getByRole('button', { name: 'Vergrößern' })
+  for (let i = 0; i < 4; i++) await enlarge.click()
+  await expect.poll(zoom).toBe(4)
+
+  await openWindow(parent)
+  await expect.poll(() => kind(parent)).toBe('video')
+  await expectMoving(parent)
+  // The window has its own element, which nobody enlarges.
+  expect(
+    await parent.evaluate(() => {
+      const video = document.pictureInPictureElement as HTMLVideoElement
+      return [video.isConnected, video.style.transform]
+    }),
+  ).toEqual([false, ''])
+  expect(await zoom()).toBe(4)
+
+  await openTray(parent, 'Alarm')
+  await parent.getByLabel('Alarm bei Bewegung').check()
+  await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
+  await expect(parent.getByRole('alertdialog')).toHaveAttribute('data-kind', 'motion')
+  await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
+  expect(await zoom()).toBe(4)
+
+  await parent.getByRole('button', { name: 'Alles zeigen' }).click()
+  await expect.poll(zoom).toBe(1)
+  await expect.poll(() => kind(parent)).toBe('video')
+  await parent.getByRole('button', { name: CLOSE }).click()
+  await expect.poll(() => kind(parent)).toBe('closed')
+})

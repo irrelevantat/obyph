@@ -1,9 +1,9 @@
 import { canFloat, FloatingGuard, type FloatingSource } from '../floating'
 import { t } from '../i18n'
 import { onVideoFrames } from '../media/night/frames'
-import { button, notice } from './components'
+import { notice } from './components'
 import { h, noop, SHAPES } from './dom'
-import { STAGE_SHAPES, type StageMode } from './watching'
+import { STAGE_SHAPES, stageButton, type StageMode } from './watching'
 
 const OPEN_TIMEOUT_MS = 3000
 const CARD_WIDTH = 640
@@ -69,7 +69,8 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
   let mode: StageMode = 'waiting'
   let text = ''
 
-  const toggle = button({ label: t.floating.open, onClick: () => void (guard ? close() : open()) })
+  const toggle = stageButton(t.floating.open, () => void (guard ? close() : open()))
+  const setLabel = (label: string) => toggle.replaceChildren(h('span', {}, label))
   const play = () => void element.play().catch(noop)
   const videoTrack = () => (video.srcObject as MediaStream | null)?.getVideoTracks()[0]
   const paintCard = () => drawCard(card, mode, text)
@@ -102,7 +103,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
     stopSource()
     stopSource = noop
     element.srcObject = null
-    toggle.textContent = t.floating.open
+    setLabel(t.floating.open)
     hint.set(null)
   }
 
@@ -141,7 +142,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
         filtered: source === 'filtered',
         videoFrames: main.read(),
       })
-      toggle.textContent = t.floating.close
+      setLabel(t.floating.close)
       showHint()
       check()
     } catch {
