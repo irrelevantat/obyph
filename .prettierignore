@@ -4,3 +4,6 @@ playwright-report
 test-results
 package-lock.json
 docs/CONCEPT.md
+apple/**/Fixtures
+apple/**/Package.resolved
+apple/**/.build
