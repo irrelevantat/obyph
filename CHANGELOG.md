@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own
   sound, shape and color. It is off by default and says so when it cannot work without a picture.
+- The picture can float in a small window above other windows and tabs (picture-in-picture), in
+  desktop browsers and on Android where the browser supports it. Without a signal it shows a card
+  instead of the last picture.
+- The parent's sound starts again when media keys or browser controls pause or mute it.
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
   time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on

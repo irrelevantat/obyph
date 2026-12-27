@@ -45,7 +45,7 @@ export const stateBlock = () => {
 
 export type StageMode = 'live' | 'waiting' | 'stale' | 'audio'
 
-const STAGE_SHAPES: Record<StageMode, State> = {
+export const STAGE_SHAPES: Record<StageMode, State> = {
   live: 'watch',
   waiting: 'wait',
   stale: 'lost',
@@ -56,16 +56,20 @@ const STAGE_SHAPES: Record<StageMode, State> = {
 export const stage = (...picture: Child[]) => {
   const caption = h('figcaption', { className: 'ob-stage-caption label' })
   const cover = h('div', { className: 'ob-stage-off' })
+  /** Buttons that act on the picture. Only there while it is live. */
+  const actions = h('div', { className: 'ob-stage-actions' })
   const element = h(
     'figure',
     { className: 'ob-stage' },
     h('div', { className: 'ob-stage-picture' }, ...picture),
     caption,
+    actions,
     cover,
   )
   let shown = ''
   return {
     element,
+    actions,
     set: (mode: StageMode, text: string) => {
       if (shown === mode + text) return
       shown = mode + text
