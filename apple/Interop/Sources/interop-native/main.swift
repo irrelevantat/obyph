@@ -11,7 +11,7 @@ final class Sound: Sendable {
   private let level = Mutex<Float>(0)
 
   init(_ device: OBYAudioDevice) {
-    Thread.detachNewThread { [level] in
+    Thread.detachNewThread { [self] in
       let frames = 480
       var (input, output) = ([Int16](repeating: 0, count: frames), [Int16](repeating: 0, count: frames))
       var next = ContinuousClock.now
