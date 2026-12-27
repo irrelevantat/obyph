@@ -1,0 +1,83 @@
+# obyph – serverless P2P babyphone
+
+A baby monitor that runs entirely in the browser. One device films the baby, the other one watches.
+Video and audio flow **directly between the two devices** over WebRTC. There is no backend, no
+account and no tracking: the app is a static site on GitHub Pages.
+
+> [!WARNING]
+> **AI-generated.** This project was designed and implemented with the help of AI (Anthropic's
+> Claude). Review the code before you rely on it. This is an experimental proof of concept, not a
+> certified medical or safety device.
+
+**Status:** see [CHANGELOG.md](CHANGELOG.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[GitHub Pages<br/>static files] -.-> B & E
+  B[Baby device<br/>camera + microphone] <== "video, audio, control (WebRTC, encrypted)" ==> E[Parent device<br/>picture, sound, alarm]
+  B <-. "encrypted offers" .-> N[Public Nostr relays] <-. "encrypted offers" .-> E
+  B & E -. "what is my public IP?" .-> S[Public STUN servers]
+```
+
+1. The baby device creates a random room and key and shows them as a QR code.
+2. The parent device opens the link. The secret is in the URL fragment, which browsers never send
+   to a server.
+3. Both devices find each other through public Nostr relays, using
+   [Trystero](https://github.com/dmotz/trystero). The connection offers are encrypted with the key.
+4. A direct WebRTC connection is set up. Each device remembers ("pins") the other one and ignores
+   everyone else from then on.
+
+## Privacy model
+
+- Media is never relayed through or stored on any server. There is deliberately no TURN server.
+- Nothing is recorded. `localStorage` holds only the pairing data and UI settings; the device
+  identity key is kept in IndexedDB.
+- No analytics, no external fonts, images or scripts. A strict Content Security Policy enforces it.
+- [SECURITY.md](SECURITY.md) lists what GitHub, the Nostr relays and the STUN servers can see.
+
+## Limitations
+
+- **Keep both screens on and the page in the foreground.** iOS suspends the camera, WebRTC and audio
+  when the screen locks or you switch apps.
+- **No push notifications.** Alarms only work while the parent page is open.
+- **No TURN means some networks do not work.** With strict NATs, some mobile networks and guest
+  Wi-Fis no direct connection is possible. The same home Wi-Fi is the most reliable setup.
+- Discovery depends on public Nostr relays run by volunteers. An established connection does not
+  need them any more; a reconnection does.
+- One baby device and one parent device per pairing.
+
+## Local development
+
+Requires Node.js 22 or newer.
+
+```bash
+npm ci
+npm run dev
+```
+
+| Script                                  | Purpose                        |
+| --------------------------------------- | ------------------------------ |
+| `npm run build` / `npm run preview`     | Production build, and serve it |
+| `npm run typecheck` / `lint` / `format` | Static checks, formatting      |
+| `npm test`                              | Unit tests (Vitest)            |
+| `npm run test:e2e`                      | End-to-end tests (Playwright)  |
+
+Camera access needs a secure context: `localhost` or HTTPS.
+
+## Deploy your own fork
+
+1. Fork the repository.
+2. Open **Settings → Pages → Source** and choose **GitHub Actions**.
+3. Change `APP_ID` in `src/config.ts` to your own `owner/repo/v1`.
+4. Push to `main`. The workflow checks, builds and deploys the site.
+
+## Documentation
+
+[Concept](docs/CONCEPT.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
+[Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)
