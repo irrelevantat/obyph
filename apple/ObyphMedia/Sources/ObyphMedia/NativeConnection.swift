@@ -50,7 +50,7 @@ final class NativeConnection: NSObject, PeerConnection, @unchecked Sendable {
   }
 
   func setLocalDescription() async throws -> SessionDescription {
-    try await perform { connection.setLocalDescription(completionHandler: $0) }
+    try await perform { connection.setLocalDescriptionWithCompletionHandler($0) }
     guard let description = connection.localDescription else {
       throw Failure(description: "no local description")
     }

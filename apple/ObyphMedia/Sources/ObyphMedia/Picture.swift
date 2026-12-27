@@ -1,4 +1,4 @@
-import Accelerate
+@preconcurrency import Accelerate
 import CoreVideo
 import Foundation
 import ObyphCore

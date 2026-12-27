@@ -60,7 +60,8 @@ public final class PictureFeed: @unchecked Sendable {
 
   /// Shows a video track from now on. Nil for none.
   public func show(_ track: NativeTrack?) {
-    let tap = track?.onPicture { [weak self] picture in
+    // Handed over to the queue and not used here again.
+    nonisolated(unsafe) let tap = track?.onPicture { [weak self] picture in
       guard let self else { return }
       self.queue.async { self.receive(picture) }
     }
