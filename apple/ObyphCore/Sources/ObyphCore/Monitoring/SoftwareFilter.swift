@@ -57,8 +57,10 @@ public final class SoftwareFilter {
             let red = table[Int(past[at + 2] * scale + 0.5)]
             if isGray {
               // The weights 0.2126, 0.7152 and 0.0722 as parts of 65536.
-              let gray = UInt8(
-                (UInt32(red) * 13_933 + UInt32(green) * 46_871 + UInt32(blue) * 4732 + 32_768) >> 16)
+              let redPart = UInt32(red) * 13_933
+              let greenPart = UInt32(green) * 46_871
+              let bluePart = UInt32(blue) * 4732
+              let gray = UInt8((redPart + greenPart + bluePart + 32_768) >> 16)
               (row[at], row[at + 1], row[at + 2]) = (gray, gray, gray)
             } else {
               (row[at], row[at + 1], row[at + 2]) = (blue, green, red)

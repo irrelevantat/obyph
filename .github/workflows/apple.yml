@@ -42,3 +42,19 @@ jobs:
         run: |
           export INTEROP_PROGRAM="$(swift build --package-path apple/Interop --show-bin-path)/interop-native"
           npx playwright test -c playwright.interop.config.ts --trace off
+
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        destination: [generic/platform=iOS, generic/platform=macOS]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build without signing
+        run: >
+          set -o pipefail;
+          xcodebuild -project apple/Obyph.xcodeproj -scheme Probe -configuration Release
+          -destination '${{ matrix.destination }}' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build -quiet
