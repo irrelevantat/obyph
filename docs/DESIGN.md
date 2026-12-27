@@ -115,6 +115,8 @@ One go button, „Verbinden“ or „Starten“, at the bottom edge. „Alarm te
 
 If something fails, `StateBlock` says so and offers the one action that helps. The picture disappears at once.
 
+Buttons that act on the picture sit in its lower right corner and are there only while it is live. „Kleines Fenster öffnen“ shows the picture in a floating window. Without a live picture that window is a card with shape and words on the fill of the state, because nothing else is near it to tell the state.
+
 **Baby device**: `StateBlock`, its own preview, „Bildschirm abdunkeln“ as the go button, then switch camera and show the QR code. In the dark only `SleepScreen` is visible.
 
 ### Alarm

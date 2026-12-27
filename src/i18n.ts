@@ -179,7 +179,7 @@ const de = {
     theme: 'Farben',
     themes: { night: 'Nacht', day: 'Tag', red: 'Rot' } as Record<Theme, string>,
     themeHint:
-      'Rot schont Augen, die sich an die Dunkelheit gewöhnt haben. Auch das Bild wird rot.',
+      'Rot schont Augen, die sich an die Dunkelheit gewöhnt haben. Auch das Bild wird rot, nur im kleinen Fenster nicht.',
 
     tech: 'Technik',
     techValue: (quality: LinkQuality | null, modes: string) =>
@@ -200,6 +200,16 @@ const de = {
     applied: (width: number, height: number, frameRate: number, kbps: number) =>
       `Babygerät sendet: ${width}×${height}, ${frameRate} Bilder/s${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Babygerät sendet: nur Ton',
+  },
+
+  floating: {
+    open: 'Kleines Fenster öffnen',
+    close: 'Kleines Fenster schließen',
+    hint: 'Das Bild läuft im kleinen Fenster weiter. Lass diese Seite offen und das Gerät wach. Sonst kommt kein Alarm.',
+    unfiltered: 'Das kleine Fenster zeigt das Bild ohne Aufhellung.',
+    failed: 'Das kleine Fenster lässt sich hier nicht öffnen. Lass diese Seite im Vordergrund.',
+    stuck:
+      'Das kleine Fenster ist zu, weil das Bild dort stehen blieb. Lass diese Seite im Vordergrund.',
   },
 
   dark: {
@@ -471,7 +481,8 @@ const en: typeof de = {
     display: 'Display',
     theme: 'Colors',
     themes: { night: 'Night', day: 'Day', red: 'Red' },
-    themeHint: 'Red spares eyes that are used to the dark. The picture turns red as well.',
+    themeHint:
+      'Red spares eyes that are used to the dark. The picture turns red as well, except in the small window.',
 
     tech: 'Technical details',
     techValue: (quality, modes) =>
@@ -488,6 +499,16 @@ const en: typeof de = {
     applied: (width, height, frameRate, kbps) =>
       `Baby device sends: ${width}×${height}, ${frameRate} fps${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Baby device sends: sound only',
+  },
+
+  floating: {
+    open: 'Open small window',
+    close: 'Close small window',
+    hint: 'The picture continues in the small window. Keep this page open and the device awake. Otherwise there is no alarm.',
+    unfiltered: 'The small window shows the picture without brightening.',
+    failed: 'The small window cannot be opened here. Keep this page in the foreground.',
+    stuck:
+      'The small window was closed because its picture stood still. Keep this page in the foreground.',
   },
 
   dark: {

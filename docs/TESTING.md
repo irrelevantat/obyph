@@ -87,6 +87,36 @@ Manual:
 - [ ] Red theme in a dark room: the state is readable from the other side of the bed.
 - [ ] The QR code can be scanned in every theme.
 
+## Small window (picture-in-picture)
+
+Automated: what the window shows (picture, brightened picture, card), loss and reconnection, "Nur
+Ton", closing, stop, pause and mute, refusal, missing API. The headless browser runs the real API but
+draws no window and never hides a page.
+
+Measured once by hand with Chromium 159 on Linux, in a real hidden tab, without the switches that
+Playwright uses against throttling, with a silent microphone, after 6.5 minutes in the background and
+an alarm limit of 10 s:
+
+| Hidden tab           | Timers       | Alarm after a frozen baby page | Siren repeats every |
+| -------------------- | ------------ | ------------------------------ | ------------------- |
+| Without small window | every 1 s    | 10.5 s                         | 1.5 s               |
+| With small window    | every 0.25 s | 9.9 s                          | 1.5 s               |
+
+Without the window, no frame callbacks ran in the hidden tab. With it they ran at the full rate, also
+for the brightened picture. The container has no loudspeaker, so the siren was only seen, not heard.
+
+Manual:
+
+- [ ] Chrome or Edge on Windows and macOS: open the window, switch to another tab, then to another
+      app in full screen. The picture keeps moving, also brightened.
+- [ ] The same with the browser minimized, and for 1 hour with energy saver on.
+- [ ] Turn off the baby device meanwhile: the window turns red within 5 s, the siren is audible.
+- [ ] The window's own buttons ("close", "back to tab") and the media keys: the sound goes on.
+- [ ] Note whether the computer goes to sleep while only the window is visible.
+- [ ] Safari on macOS: window, brightened picture, card, and the alarm from a hidden tab.
+- [ ] Android: open the window, switch to another app. Note whether picture, sound and alarm go on.
+- [ ] iPhone, iPad and Firefox: there is no "Kleines Fenster öffnen".
+
 ## Iteration 5: polish
 
 Automated: language switch, manifest, connection quality, retry, pasted link, alarm focus, reduced

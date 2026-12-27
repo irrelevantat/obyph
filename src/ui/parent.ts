@@ -36,10 +36,11 @@ import {
 } from './components'
 import { darkRoom, limitBrightening } from './dark-room'
 import { h, noop } from './dom'
+import { floatingPicture, keepPlaying } from './floating'
 import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
-import { soundStrip, stage, stateBlock, type StateView } from './watching'
+import { soundStrip, stage, stateBlock, type StageMode, type StateView } from './watching'
 
 const CHECK_MS = 250
 const STATS_MS = 1000
@@ -174,6 +175,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     })
     const view = new FilteredView(video, () => viewProblem.set(t.dark.viewFailed))
     const picture = stage(video, view.canvas)
+    const floating = floatingPicture(video, view.canvas)
+    picture.actions.append(...floating.controls)
     const showView = () => {
       if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)
@@ -198,6 +201,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         },
       )
     }
+
+    keepPlaying(video, play)
 
     const strip = soundStrip({
       ...NOISE_LEVEL,
@@ -243,6 +248,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       }
     }
 
+    const showPicture = (mode: StageMode, text: string) => {
+      picture.set(mode, text)
+      floating.update(mode, text)
+    }
     const showState = () => {
       const now = performance.now()
       state.set(describe(now))
@@ -251,11 +260,11 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       // Without a signal the strip gives way to the action that helps.
       strip.element.hidden = lastBeat === null || lostSince !== null
       if (lastBeat === null && lostSince === null && !micOnly) {
-        picture.set('waiting', t.common.noPictureYet)
-      } else if (!fresh && !micOnly) picture.set('stale', t.common.noPicture)
-      else if (settings.quality === 'audio') picture.set('audio', t.common.audioOnly)
-      else if (cameraOk) picture.set('live', t.parent.live)
-      else picture.set('stale', t.common.noPicture)
+        showPicture('waiting', t.common.noPictureYet)
+      } else if (!fresh && !micOnly) showPicture('stale', t.common.noPicture)
+      else if (settings.quality === 'audio') showPicture('audio', t.common.audioOnly)
+      else if (cameraOk) showPicture('live', t.parent.live)
+      else showPicture('stale', t.common.noPicture)
     }
     const showSounds = () => strip.set(history.values(performance.now()), t.parent.soundNow(level))
 
@@ -506,6 +515,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
             slow.element,
             cameraProblem.element,
             viewProblem.element,
+            ...floating.notices,
             wakeNotice.element,
             identityNotice.element,
           ),
@@ -535,6 +545,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       disposed = true
       clearInterval(checker)
       clearInterval(statsTimer)
+      floating.stop()
       view.stop()
       clearTimeout(slowTimer)
       link.stop()

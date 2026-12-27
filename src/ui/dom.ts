@@ -38,7 +38,7 @@ export const drawing = (className: string, size: number, path: string): SVGSVGEl
 /** Watching, waiting, loud, no signal. */
 export type State = 'watch' | 'wait' | 'loud' | 'lost'
 
-const SHAPES: Record<State, string> = {
+export const SHAPES: Record<State, string> = {
   watch: 'M24 4a20 20 0 1 0 0 40 20 20 0 1 0 0-40z',
   wait: 'M2 35a22 22 0 0 1 44 0z',
   loud: 'M24 3 47 43H1z',
