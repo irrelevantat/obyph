@@ -1,0 +1,44 @@
+name: Apple
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # New vectors from the installed Trystero. An update that changes the protocol fails here.
+      - run: node apple/tools/generate-vectors.mjs
+      - run: swift test --package-path apple/ObyphCore
+
+  interop:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: swift build --package-path apple/Interop
+      - run: npx playwright install chromium
+      - name: Native code against the web app
+        run: |
+          export INTEROP_PROGRAM="$(swift build --package-path apple/Interop --show-bin-path)/interop-native"
+          npx playwright test -c playwright.interop.config.ts --trace off
