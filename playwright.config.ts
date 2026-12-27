@@ -26,8 +26,10 @@ export default defineConfig({
   },
   // The production build, so the tests also cover the Content Security Policy.
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    command: `npm run build && exec npx vite preview --port ${PORT} --strictPort`,
     port: PORT,
     reuseExistingServer: false,
+    // Vite refuses to start while an older preview is still shutting down.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 })

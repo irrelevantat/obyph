@@ -93,9 +93,12 @@ export class PartnerLink {
     this.ctl = room.makeAction<WireMessage>('ctl')
     this.ctl.onMessage((data, { peerId, userId }) => this.receive(data, peerId, userId))
     room.onPeerJoin(({ peerId, userId }) => {
-      // Foreign peers are ignored, not disconnected. They would reconnect at once, and that churn
-      // measurably delays the real partner.
       if (!isForeign(this.pairing, userId)) this.greet(peerId, false)
+      // Foreign peers are ignored, not disconnected. They would reconnect at once, and that churn
+      // measurably delays the real partner. But if one takes the only free seat, the room has to be
+      // rebuilt without a limit. Never do that without need: it also cuts off a partner who is just
+      // reconnecting.
+      else if (this.seatLimit && !this.partner) this.rejoin()
     })
     room.onPeerLeave(({ peerId }) => this.drop(peerId))
     room.onPeerStream((stream, { peerId, userId }) => {
@@ -158,8 +161,6 @@ export class PartnerLink {
     if (this.partner && peerId !== this.partner) {
       if (this.connection?.connectionState === 'connected') return
       this.drop(this.partner)
-      // Dropping can rebuild the room. The newcomer then greets again there.
-      if (!this.connectionOf(peerId)) return
     }
     const isNew = this.partner === null
     if (!isNew && hello.seen) return
@@ -192,8 +193,6 @@ export class PartnerLink {
     this.partner = null
     this.joinedAt = Date.now()
     this.handlers.onDisconnected()
-    // The first connection was made with a seat limit, which must not outlive the pinning.
-    if (this.seatLimit) this.rejoin()
   }
 
   private connectionOf(peerId: string): RTCPeerConnection | null {
