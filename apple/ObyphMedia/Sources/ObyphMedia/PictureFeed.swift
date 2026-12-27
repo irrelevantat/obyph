@@ -31,6 +31,8 @@ public final class PictureFeed: @unchecked Sendable {
     public var cost = 0.0
     public var size = "–"
     public var error: String?
+
+    public init() {}
   }
 
   // Everything below belongs to this queue.

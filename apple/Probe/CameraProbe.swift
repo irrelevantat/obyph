@@ -55,10 +55,12 @@ final class CameraProbe {
   private func measure(_ device: AVCaptureDevice) async throws {
     let camera = try CameraSession(device)
     #if os(iOS)
-      log.add(
-        "camera \(device.localizedName): f/\(device.lensAperture), low light boost "
-          + "\(device.isLowLightBoostSupported), \(device.formats.count) formats, "
-          + "in the background of other apps \(camera.supportsMultitasking)")
+      let facts: [String] = [
+        "f/\(device.lensAperture)", "low light boost \(device.isLowLightBoostSupported)",
+        "\(device.formats.count) formats",
+        "in the background of other apps \(camera.supportsMultitasking)",
+      ]
+      log.add("camera \(device.localizedName): \(facts.joined(separator: ", "))")
       // Of the formats with the longest exposure the one with the most light per picture.
       let formats = device.formats.filter {
         let size = CMVideoFormatDescriptionGetDimensions($0.formatDescription)
@@ -73,9 +75,12 @@ final class CameraProbe {
         else { continue }
         let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
         let name = "\(device.localizedName), \(size.width) × \(size.height)\(isBinned ? ", binned" : "")"
-        log.add(
-          "\(name): exposure up to \(format.maxExposureDuration.seconds) s, ISO \(Int(format.minISO))"
-            + " to \(Int(format.maxISO)), \(format.videoSupportedFrameRateRanges)")
+        let limits: [String] = [
+          "exposure up to \(format.maxExposureDuration.seconds) s",
+          "ISO \(Int(format.minISO)) to \(Int(format.maxISO))",
+          "\(format.videoSupportedFrameRateRanges)",
+        ]
+        log.add("\(name): \(limits.joined(separator: ", "))")
         try await camera.start(format)
         await shoot(camera, name, "Automatik")
         for seconds in [1.0 / 30, 1.0 / 15, 1.0 / 5, 1] where seconds <= longest * 1.01 {
@@ -107,10 +112,13 @@ final class CameraProbe {
     camera.reset()
     try? await Task.sleep(for: .seconds(4))
     let result = camera.result()
-    let detail =
-      "\(setting): \(result.rate.formatted(.number.precision(.fractionLength(1)))) Bilder/s, "
-      + "Helligkeit \(result.brightness.formatted(.number.precision(.fractionLength(1)))) von 255, "
-      + "Rauschen \(result.noise.formatted(.number.precision(.fractionLength(1))))"
+    let number = FloatingPointFormatStyle<Double>().precision(.fractionLength(1))
+    let parts: [String] = [
+      "\(setting): \(number.format(result.rate)) Bilder/s",
+      "Helligkeit \(number.format(result.brightness)) von 255",
+      "Rauschen \(number.format(result.noise))",
+    ]
+    let detail = parts.joined(separator: ", ")
     log.add("camera \(name), \(detail), \(camera.settings)")
     shots.append(Shot(title: name, detail: detail, image: result.image))
   }

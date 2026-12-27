@@ -140,8 +140,8 @@ final class DeadMan {
 /// The notification for an alarm while the app still runs.
 @MainActor
 final class Alerts: NSObject, UNUserNotificationCenterDelegate {
-  private static let category = "alarm"
-  private static let acknowledge = "acknowledge"
+  private nonisolated static let category = "alarm"
+  private nonisolated static let acknowledge = "acknowledge"
   private static let id = "loss"
   var onAcknowledge: (() -> Void)?
 
@@ -183,10 +183,12 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.id])
   }
 
+  private func acknowledged() { onAcknowledge?() }
+
   nonisolated func userNotificationCenter(
     _: UNUserNotificationCenter, didReceive response: UNNotificationResponse
   ) async {
-    if response.actionIdentifier == Self.acknowledge { await onAcknowledge?() }
+    if response.actionIdentifier == Self.acknowledge { await acknowledged() }
   }
 
   nonisolated func userNotificationCenter(

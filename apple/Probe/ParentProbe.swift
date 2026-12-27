@@ -265,12 +265,15 @@ final class ParentProbe {
       let app = NSApp.isActive ? "active" : "inactive"
     #endif
     let graphics = await gpu.run()
-    log.add(
-      "\(app), \(state), sound \(sound), level \(Int(level)), decoded \(max(0, video.framesDecoded - before))"
-        + " in 30 s by \(video.decoder) \(video.codec), shown \(picture.shown), \(picture.size),"
-        + " \(picture.cost.formatted(.number.precision(.fractionLength(1)))) ms,"
-        + " window \(floating?.isActive == true ? "on" : "off"), Metal \(graphics),"
-        + " \(ProcessInfo.processInfo.thermalState.name)")
+    let cost = picture.cost.formatted(.number.precision(.fractionLength(1)))
+    let parts: [String] = [
+      app, "\(state)", "sound \(sound)", "level \(Int(level))",
+      "decoded \(max(0, video.framesDecoded - before)) in 30 s by \(video.decoder) \(video.codec)",
+      "shown \(picture.shown)", picture.size, "\(cost) ms",
+      floating?.isActive == true ? "window on" : "window off", "Metal \(graphics)",
+      ProcessInfo.processInfo.thermalState.name,
+    ]
+    log.add(parts.joined(separator: ", "))
   }
 
   private func applyFilter() {
