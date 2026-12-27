@@ -5,6 +5,8 @@
 
 # obyph – serverless P2P babyphone
 
+## 👉 [Open the app: irrelevantat.github.io/obyph](https://irrelevantat.github.io/obyph/)
+
 A baby monitor that runs entirely in the browser. One device films the baby, the other one watches.
 Video and audio flow **directly between the two devices** over WebRTC. There is no backend, no
 account and no tracking: the app is a static site on GitHub Pages.
@@ -36,7 +38,7 @@ flowchart LR
 
 ## How to use
 
-1. **Baby device:** open the site, choose "Beim Baby" and allow camera and microphone. It shows a
+1. **Baby device:** open [the site](https://irrelevantat.github.io/obyph/), choose "Beim Baby" and allow camera and microphone. It shows a
    QR code.
 2. **Parent device:** scan the QR code with the normal camera app, or open the link on a computer.
    Tap "Alarm testen" once and check the volume, then tap "Verbinden".
