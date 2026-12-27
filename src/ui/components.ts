@@ -36,13 +36,19 @@ export const notice = (
 
 export const levelMeter = (
   label: string,
-): { element: HTMLElement; set: (level: number) => void } => {
+): {
+  element: HTMLElement
+  set: (level: number) => void
+  setThreshold: (level: number) => void
+} => {
   const meter = h('meter', { min: 0, max: 100, value: 0, ariaLabel: label })
   return {
     element: h('div', { className: 'level' }, h('span', {}, label), meter),
     set: (level) => {
       meter.value = level
     },
+    // With the optimum at 0, browsers color every value above `low` and `high` as a warning.
+    setThreshold: (level) => Object.assign(meter, { low: level, high: level, optimum: 0 }),
   }
 }
 
@@ -66,6 +72,16 @@ export const slider = ({ min, max, step, value, label, onInput }: SliderOptions)
     onInput(input.valueAsNumber)
   }
   return h('label', { className: 'slider' }, text, input)
+}
+
+export const toggle = (
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+): HTMLElement => {
+  const input = h('input', { type: 'checkbox', checked })
+  input.onchange = () => onChange(input.checked)
+  return h('label', { className: 'toggle' }, input, label)
 }
 
 export const disclosure = (summary: string, ...children: Child[]): HTMLDetailsElement =>

@@ -4,6 +4,7 @@ import { button, h, notice } from './components'
 
 const TEXTS: Record<AlarmKind | 'test', () => [title: string, hint: string]> = {
   loss: () => [t.alarm.loss, t.alarm.lossHint],
+  noise: () => [t.alarm.noise, t.alarm.noiseHint],
   test: () => [t.alarm.test, t.alarm.testHint],
 }
 
@@ -14,7 +15,16 @@ export class AlarmOverlay {
   private readonly hint = h('p')
   private readonly since = h('p')
   private readonly recovered = notice('')
-  private readonly ack = button(t.alarm.ack, () => this.close(), 'primary')
+  private readonly ack = button(
+    t.alarm.ack,
+    () => {
+      const { active } = this
+      this.close()
+      if (active) this.onAcknowledged(active)
+    },
+    'primary',
+  )
+  active: AlarmKind | 'test' | null = null
   readonly element = h(
     'div',
     { className: 'alarm', hidden: true, role: 'alertdialog' },
@@ -25,11 +35,12 @@ export class AlarmOverlay {
     this.ack,
   )
 
-  constructor() {
+  constructor(private readonly onAcknowledged: (kind: AlarmKind | 'test') => void) {
     this.element.setAttribute('aria-labelledby', 'alarm-title')
   }
 
   open(kind: AlarmKind | 'test', detail?: string): void {
+    this.active = kind
     const [title, hint] = TEXTS[kind]()
     this.title.textContent = title
     this.hint.textContent = detail ?? hint
@@ -49,6 +60,7 @@ export class AlarmOverlay {
   }
 
   close(): void {
+    this.active = null
     this.sound.stop()
     this.element.hidden = true
   }

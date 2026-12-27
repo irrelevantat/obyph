@@ -38,3 +38,14 @@ Manual, with a baby iPhone (iOS 18.4+) and a desktop browser unless noted:
 - [ ] Switch the camera while connected. The picture and the sound continue.
 - [ ] Dim screen: the screen stays on, a tap wakes it.
 - [ ] Parent in desktop Safari and Firefox: picture, sound and alarm work.
+
+## Iteration 2: noise alarm
+
+Automated: detection logic, alarm, pause, persistence, priority of the loss alarm.
+
+Manual:
+
+- [ ] Note the level in a quiet room and with a crying (or played) baby at 1 m and 3 m.
+- [ ] With a threshold between both, the alarm fires for crying and stays quiet for 1 hour of silence.
+- [ ] White noise or a fan in the room: a usable threshold still exists.
+- [ ] Both alarms can be told apart with closed eyes.

@@ -1,14 +1,20 @@
-import { LOSS_SECONDS } from './config'
+import { LOSS_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
 import { isPairing, type Pairing } from './pairing'
 
 export type Role = 'baby' | 'parent'
 
 export interface Settings {
   lossSeconds: number
+  noiseAlarm: boolean
+  noiseLevel: number
+  noiseSeconds: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   lossSeconds: LOSS_SECONDS.default,
+  noiseAlarm: false,
+  noiseLevel: NOISE_LEVEL.default,
+  noiseSeconds: NOISE_SECONDS.default,
 }
 
 const PREFIX = 'obyph.v1.'

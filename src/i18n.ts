@@ -100,12 +100,21 @@ const de = {
     video: 'Live-Bild vom Babygerät',
     settings: 'Alarm bei Verbindungsverlust',
     lossSeconds: (seconds: number) => `Alarm nach ${seconds} Sekunden ohne Signal`,
+    noiseSettings: 'Geräuschalarm',
+    noiseAlarm: 'Alarm bei Geräuschen',
+    noiseLevel: (level: number) => `Ab Lautstärke ${level}`,
+    noiseSeconds: (seconds: number) =>
+      `Mindestens ${seconds.toLocaleString('de')} Sekunden lang laut`,
+    noiseHint:
+      'Beobachte die Lautstärke-Anzeige bei ruhigem Zimmer und stell den Wert deutlich darüber ein. Nach dem Ausschalten pausiert der Geräuschalarm eine Minute.',
     testAlarm: 'Alarm testen',
   },
 
   alarm: {
     loss: 'Verbindung verloren!',
     lossHint: 'Sieh nach dem Baby und prüfe das Babygerät.',
+    noise: 'Das Baby ist laut!',
+    noiseHint: 'Die eingestellte Lautstärke wurde überschritten.',
     test: 'Testalarm',
     testHint: 'So klingt der Alarm. Ist er laut genug?',
     ack: 'Alarm ausschalten',

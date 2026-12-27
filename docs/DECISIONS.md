@@ -20,6 +20,9 @@ Choices made during implementation that the [concept](CONCEPT.md) leaves open, a
 | 14  | E2e tests use an in-memory fake Nostr relay through Playwright's WebSocket routing.                                         | Deterministic and offline, so they can run in CI. `E2E_REAL_RELAYS=1` uses the public relays.                                                                |
 | 15  | A "test alarm" button on the parent.                                                                                        | The volume has to be checked before anyone relies on it.                                                                                                     |
 | 16  | The device identity is Trystero's default, stored in IndexedDB as a non-extractable key.                                    | Exception to "only `localStorage`": the private key cannot be read by scripts there.                                                                         |
+| 17  | The noise alarm is off by default.                                                                                          | The right threshold depends on the room, the distance and the microphone. A guessed value would cause false alarms or false trust.                           |
+| 18  | After acknowledging, the noise alarm pauses for 60 s.                                                                       | It would otherwise restart at once while someone is on the way to the baby.                                                                                  |
+| 19  | `hb` sends the loudest moment of the last second, not the current value.                                                    | Samples taken once per second would miss short sounds.                                                                                                       |
 
 ## Open questions
 

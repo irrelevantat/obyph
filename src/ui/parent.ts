@@ -1,13 +1,20 @@
 import { resumeAudio, unlockAudio, useLoudPlayback } from '../audio'
-import { LOSS_SECONDS, SLOW_CONNECT_MS } from '../config'
+import {
+  LOSS_SECONDS,
+  NOISE_LEVEL,
+  NOISE_PAUSE_MS,
+  NOISE_SECONDS,
+  SLOW_CONNECT_MS,
+} from '../config'
 import { t } from '../i18n'
+import { NoiseDetector } from '../noise'
 import { mergePairing, parseLink, type Pairing } from '../pairing'
 import { PartnerLink } from '../room'
-import { loadPairing, loadSettings, savePairing, saveSettings } from '../storage'
+import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
 import { AlarmOverlay } from './alarm-overlay'
-import { button, disclosure, h, levelMeter, noop, notice, slider } from './components'
+import { button, disclosure, h, levelMeter, noop, notice, slider, toggle } from './components'
 
 const CHECK_MS = 250
 
@@ -62,14 +69,22 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     useLoudPlayback()
     const context = unlockAudio()
     const settings = loadSettings()
+    const change = (update: Partial<Settings>) => {
+      Object.assign(settings, update)
+      saveSettings(update)
+    }
     const watchdog = new Watchdog(settings.lossSeconds * 1000)
-    const alarm = new AlarmOverlay()
+    const noise = new NoiseDetector(settings.noiseLevel, settings.noiseSeconds * 1000)
+    const alarm = new AlarmOverlay((kind) => {
+      if (kind === 'noise') noise.pause(performance.now(), NOISE_PAUSE_MS)
+    })
     const status = notice('status')
     const problem = notice('error')
     const deviceProblem = notice('warning')
     const wakeNotice = notice('warning')
     const identityNotice = notice('warning')
     const level = levelMeter(t.common.level)
+    level.setThreshold(settings.noiseLevel)
     let disposed = false
     let micOk = true
     let slowTimer = 0
@@ -142,6 +157,9 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         if (!message.mic) return
         if (!watchdog.armed) showConnected()
         watchdog.beat(performance.now())
+        const loud = noise.push(message.level, performance.now())
+        // A running alarm is not replaced. The loss alarm matters more.
+        if (loud && settings.noiseAlarm && !alarm.active) alarm.open('noise')
       },
       onStream: (stream) => {
         video.srcObject = stream
@@ -173,15 +191,38 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       enableSound,
       level.element,
       disclosure(
+        t.parent.noiseSettings,
+        toggle(t.parent.noiseAlarm, settings.noiseAlarm, (noiseAlarm) => change({ noiseAlarm })),
+        slider({
+          ...NOISE_LEVEL,
+          value: settings.noiseLevel,
+          label: t.parent.noiseLevel,
+          onInput: (noiseLevel) => {
+            noise.threshold = noiseLevel
+            level.setThreshold(noiseLevel)
+            change({ noiseLevel })
+          },
+        }),
+        slider({
+          ...NOISE_SECONDS,
+          value: settings.noiseSeconds,
+          label: t.parent.noiseSeconds,
+          onInput: (noiseSeconds) => {
+            noise.minDurationMs = noiseSeconds * 1000
+            change({ noiseSeconds })
+          },
+        }),
+        h('p', { className: 'hint' }, t.parent.noiseHint),
+      ),
+      disclosure(
         t.parent.settings,
         slider({
-          min: LOSS_SECONDS.min,
-          max: LOSS_SECONDS.max,
+          ...LOSS_SECONDS,
           value: settings.lossSeconds,
           label: t.parent.lossSeconds,
           onInput: (lossSeconds) => {
             watchdog.timeoutMs = lossSeconds * 1000
-            saveSettings({ lossSeconds })
+            change({ lossSeconds })
           },
         }),
         button(t.parent.testAlarm, () => alarm.open('test')),

@@ -1,6 +1,6 @@
 import { resumeAudio, unlockAudio } from './audio'
 
-export type AlarmKind = 'loss'
+export type AlarmKind = 'loss' | 'noise'
 
 interface Pattern {
   wave: OscillatorType
@@ -24,6 +24,17 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
     ],
     length: 0.28,
     vibration: [400, 150, 400],
+  },
+  // Rising chime, clearly different from the siren.
+  noise: {
+    wave: 'triangle',
+    tones: [
+      [0, 660],
+      [0.2, 990],
+      [0.4, 1320],
+    ],
+    length: 0.19,
+    vibration: [150, 100, 150],
   },
 }
 

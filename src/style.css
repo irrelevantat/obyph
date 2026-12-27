@@ -216,6 +216,19 @@ summary {
   background: var(--card);
 }
 
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+
+.toggle input {
+  width: 1.4rem;
+  height: 1.4rem;
+  accent-color: var(--accent);
+}
+
 input[type='range'] {
   width: 100%;
   min-height: 2rem;
@@ -263,6 +276,17 @@ input[type='range'] {
   font-size: 1.3rem;
   background: #fff;
   border-color: #fff;
+}
+
+.alarm[data-kind='noise'] {
+  background: #8a4b00;
+  animation-name: flash-noise;
+}
+
+@keyframes flash-noise {
+  50% {
+    background: #14305e;
+  }
 }
 
 @keyframes flash {
