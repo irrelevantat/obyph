@@ -6,7 +6,8 @@ export { expect }
 /** Set to use the real public relays instead of the fake one. */
 export const REAL_RELAYS = Boolean(process.env.E2E_REAL_RELAYS)
 
-interface Devices {
+export interface Devices {
+  readonly relay: FakeRelay
   /** A separate browser profile, which is what the app treats as a separate device. */
   device(): Promise<BrowserContext>
   open(context: BrowserContext, path: string): Promise<Page>
@@ -18,6 +19,7 @@ export const test = base.extend<{ devices: Devices }>({
     const contexts: BrowserContext[] = []
     const problems: string[] = []
     await use({
+      relay,
       device: async () => {
         const context = await browser.newContext(contextOptions)
         contexts.push(context)

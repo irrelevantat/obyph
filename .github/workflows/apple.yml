@@ -1,0 +1,50 @@
+name: Apple
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Runners with macOS are rare, so there is only one job. A failed step does not hide the next ones.
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      BUILD: >-
+        xcodebuild -project apple/Obyph.xcodeproj -scheme Probe -configuration Release
+        -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # New vectors from the installed Trystero. An update that changes the protocol fails here.
+      - run: node apple/tools/generate-vectors.mjs
+      - run: swift test --package-path apple/ObyphCore
+      - name: Build the native test program
+        if: ${{ !cancelled() }}
+        run: swift build --package-path apple/Interop
+      - run: npx playwright install chromium
+      - name: Native code against the web app
+        run: |
+          export INTEROP_PROGRAM="$(swift build --package-path apple/Interop --show-bin-path)/interop-native"
+          npx playwright test -c playwright.interop.config.ts --trace off
+      - name: Build the probe for iOS without signing
+        if: ${{ !cancelled() }}
+        run: $BUILD -destination generic/platform=iOS
+      - name: Build the probe for macOS without signing
+        if: ${{ !cancelled() }}
+        run: $BUILD -destination generic/platform=macOS
+      # Proves only that the app starts and its audio engine runs. See docs/TESTING-APPLE.md.
+      - name: Start the probe in a simulator
+        if: ${{ !cancelled() }}
+        run: apple/tools/smoke-test.sh

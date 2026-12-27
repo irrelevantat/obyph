@@ -1,8 +1,13 @@
-import type { BrowserContext, WebSocketRoute } from '@playwright/test'
+import type { BrowserContext } from '@playwright/test'
 
 interface NostrEvent {
   id: string
   tags: string[][]
+}
+
+/** The relay's end of a connection. */
+export interface RelayClient {
+  send(data: string): void
 }
 
 const topicOf = (event: NostrEvent): string | undefined =>
@@ -14,25 +19,34 @@ const topicOf = (event: NostrEvent): string | undefined =>
  */
 export class FakeRelay {
   private readonly events: NostrEvent[] = []
-  private readonly subscriptions = new Map<WebSocketRoute, Map<string, string[]>>()
+  private readonly subscriptions = new Map<RelayClient, Map<string, string[]>>()
   private online = true
 
   async attach(context: BrowserContext): Promise<void> {
     await context.routeWebSocket(/^wss:/, (socket) => {
-      const topics = new Map<string, string[]>()
-      this.subscriptions.set(socket, topics)
-      socket.onClose(() => this.subscriptions.delete(socket))
-      socket.onMessage((data) => {
-        if (this.online) this.handle(socket, topics, String(data))
-      })
+      const { receive, close } = this.connect(socket)
+      socket.onClose(close)
+      socket.onMessage((data) => receive(String(data)))
     })
+  }
+
+  /** Any kind of connection can share this relay, also one of a native app. */
+  connect(client: RelayClient): { receive(data: string): void; close(): void } {
+    const topics = new Map<string, string[]>()
+    this.subscriptions.set(client, topics)
+    return {
+      receive: (data) => {
+        if (this.online) this.handle(client, topics, data)
+      },
+      close: () => this.subscriptions.delete(client),
+    }
   }
 
   setOnline(online: boolean): void {
     this.online = online
   }
 
-  private handle(socket: WebSocketRoute, topics: Map<string, string[]>, data: string): void {
+  private handle(socket: RelayClient, topics: Map<string, string[]>, data: string): void {
     const [type, first, filter] = JSON.parse(data)
     if (type === 'REQ') {
       topics.set(first, filter['#x'])
@@ -51,7 +65,7 @@ export class FakeRelay {
     }
   }
 
-  private deliver(socket: WebSocketRoute, id: string, wanted: string[], event: NostrEvent): void {
+  private deliver(socket: RelayClient, id: string, wanted: string[], event: NostrEvent): void {
     if (wanted.includes(topicOf(event) ?? '')) socket.send(JSON.stringify(['EVENT', id, event]))
   }
 }

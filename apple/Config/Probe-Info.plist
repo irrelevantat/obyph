@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Der Alarm meldet sich, wenn die Überwachung unerwartet endet.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Für den QR-Code und den Kameratest. Es wird nichts gespeichert.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Für die direkte Verbindung zum Babygerät im selben WLAN.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>
