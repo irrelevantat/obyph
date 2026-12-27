@@ -25,6 +25,9 @@ struct ProbeApp: App {
         log.add("app started, \(DeviceInfo.text)")
         parent = ParentProbe(log: log)
         camera = CameraProbe(log: log)
+        if ProcessInfo.processInfo.environment["PROBE_AUTOSTART"] != nil {
+          await parent?.startUnattended()
+        }
       }
       .onChange(of: phase) { _, new in log.add("scene is \(new)") }
     }

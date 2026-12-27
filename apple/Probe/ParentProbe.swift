@@ -109,8 +109,18 @@ final class ParentProbe {
   func start() async {
     guard state == .stopped, let pairing = storedPairing else { return }
     state = .connecting
-    log.add("start, mixes with others: \(mixesWithOthers)")
     await deadMan.prepare()
+    await start(with: pairing)
+  }
+
+  /// For CI, where nobody can answer questions about permissions.
+  func startUnattended() async {
+    if state == .stopped { await start(with: Pairing()) }
+  }
+
+  private func start(with pairing: Pairing) async {
+    state = .connecting
+    log.add("start, mixes with others: \(mixesWithOthers)")
     let output = SoundOutput(device: engine.audio, mixesWithOthers: mixesWithOthers)
     output.onStatus { [weak self] in
       self?.sound = $0

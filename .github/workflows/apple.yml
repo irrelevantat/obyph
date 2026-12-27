@@ -44,3 +44,7 @@ jobs:
       - name: Build the probe for macOS without signing
         if: ${{ !cancelled() }}
         run: $BUILD -destination generic/platform=macOS
+      # Proves only that the app starts and its audio engine runs. See docs/TESTING-APPLE.md.
+      - name: Start the probe in a simulator
+        if: ${{ !cancelled() }}
+        run: apple/tools/smoke-test.sh
