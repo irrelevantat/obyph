@@ -15,8 +15,8 @@ export class Capture {
   facing: Facing = 'user'
   private preset: VideoPreset | null = PRESETS[DEFAULT_QUALITY]
 
-  /** Called with every new track. `old` is null for the first one of its kind. */
-  onTrack: (track: MediaStreamTrack, old: MediaStreamTrack | null) => void = () => undefined
+  /** Called with every new track. */
+  onTrack: (track: MediaStreamTrack) => void = () => undefined
 
   get videoTrack(): MediaStreamTrack | undefined {
     return this.stream.getVideoTracks()[0]
@@ -48,12 +48,15 @@ export class Capture {
   }
 
   /** `null` pauses the video track. The camera stays reserved, so it can come back without a tap. */
-  async setPreset(preset: VideoPreset | null): Promise<void> {
+  async setPreset(
+    preset: VideoPreset | null,
+    apply: (track: MediaStreamTrack, constraints: MediaTrackConstraints) => Promise<void>,
+  ): Promise<void> {
     this.preset = preset
     const track = this.videoTrack
     if (!track) return
     track.enabled = preset !== null
-    if (preset) await track.applyConstraints(this.constraints)
+    if (preset) await apply(track, this.constraints)
   }
 
   async switchCamera(): Promise<void> {
@@ -86,6 +89,6 @@ export class Capture {
     if (track.kind === 'video') track.enabled = this.preset !== null
     if (old) this.stream.removeTrack(old)
     this.stream.addTrack(track)
-    this.onTrack(track, old ?? null)
+    this.onTrack(track)
   }
 }

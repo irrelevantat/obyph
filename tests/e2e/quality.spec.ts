@@ -5,13 +5,13 @@ const width = (page: Page) =>
   page.locator('video.live').evaluate((video: HTMLVideoElement) => video.videoWidth)
 
 const choose = (page: Page, quality: string) =>
-  page.getByLabel('Qualität').selectOption({ value: quality })
+  page.getByRole('combobox', { name: 'Qualität', exact: true }).selectOption({ value: quality })
 
 test('the parent changes the quality, and the baby device reports what it applied', async ({
   devices,
 }) => {
   const { babyDevice, baby, parent } = await pairedDevices(devices)
-  await parent.getByText('Bildqualität').click()
+  await parent.getByText('Bildqualität', { exact: true }).click()
   await expect(parent.getByText('640×480, 15 Bilder/s, max. 400 kbit/s')).toBeVisible()
 
   await choose(parent, 'low')
@@ -34,13 +34,13 @@ test('the parent changes the quality, and the baby device reports what it applie
   await parent.reload()
   await connect(parent)
   await expectLive(parent)
-  await parent.getByText('Bildqualität').click()
+  await parent.getByText('Bildqualität', { exact: true }).click()
   await expect(parent.getByText('320×240, 10 Bilder/s, max. 150 kbit/s')).toBeVisible()
 })
 
 test('switching the camera keeps the stream and the quality', async ({ devices }) => {
   const { baby, parent } = await pairedDevices(devices)
-  await parent.getByText('Bildqualität').click()
+  await parent.getByText('Bildqualität', { exact: true }).click()
   await choose(parent, 'low')
   await expect(parent.getByText('sendet: 320×240')).toBeVisible()
   const track = () =>

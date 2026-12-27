@@ -1,3 +1,7 @@
+import type { Filter } from './media/night/settings'
+
+const number = (value: number): string => value.toLocaleString('de')
+
 /** Every string the user can see. Add a language by adding an object of the same shape. */
 const de = {
   /** For date and time formatting. */
@@ -116,11 +120,87 @@ const de = {
     noiseSettings: 'Geräuschalarm',
     noiseAlarm: 'Alarm bei Geräuschen',
     noiseLevel: (level: number) => `Ab Lautstärke ${level}`,
-    noiseSeconds: (seconds: number) =>
-      `Mindestens ${seconds.toLocaleString('de')} Sekunden lang laut`,
+    noiseSeconds: (seconds: number) => `Mindestens ${number(seconds)} Sekunden lang laut`,
     noiseHint:
       'Beobachte die Lautstärke-Anzeige bei ruhigem Zimmer und stell den Wert deutlich darüber ein. Nach dem Ausschalten pausiert der Geräuschalarm eine Minute.',
     testAlarm: 'Alarm testen',
+  },
+
+  night: {
+    title: 'Nachtlabor',
+    intro:
+      'Testmodi für dunkle Räume. Alle lassen sich frei kombinieren. Notiere deine Ergebnisse, damit wir sie vergleichen können.',
+    enable: 'Einschalten',
+    titles: {
+      camera: 'N1 Belichtung der Kamera',
+      rate: 'N2 Weniger Bilder pro Sekunde',
+      view: 'N3 Bild auf diesem Gerät aufhellen',
+      filter: 'N4 Bild am Babygerät aufhellen',
+      light: 'N5 Rotes Nachtlicht',
+    },
+    hints: {
+      camera: 'Zeigt nur an, was die Kamera des Babygeräts anbietet.',
+      rate: 'Zu testen: Belichtet die Kamera bei weniger Bildern pro Sekunde länger und wird dadurch heller?',
+      view: 'Hellt das empfangene Bild auf. Das Babygerät wird nicht belastet.',
+      filter:
+        'Hellt das Bild vor der Übertragung auf. So gehen in dunklen Bereichen weniger Details verloren.',
+      light:
+        'Färbt den Bildschirm des Babygeräts rot. Eine Webseite kann die Bildschirmhelligkeit nicht ändern: Stell sie am Babygerät selbst ein, die App bestimmt nur Farbe und Stärke.',
+    },
+    heat: 'Braucht am Babygerät mehr Akku und erzeugt Wärme. Nur mit Ladegerät und offen aufgestellt verwenden.',
+    controls: {
+      exposureMode: 'Belichtungsmodus',
+      exposureCompensation: 'Belichtungskorrektur',
+      exposureTime: 'Belichtungszeit',
+      iso: 'ISO',
+      brightness: 'Helligkeit',
+      contrast: 'Kontrast',
+      whiteBalanceMode: 'Weißabgleich',
+    },
+    modes: {
+      none: 'Fest',
+      manual: 'Manuell',
+      'single-shot': 'Einmalig',
+      continuous: 'Automatisch',
+    } as Record<string, string>,
+    unsupported: 'wird von diesem Gerät nicht unterstützt',
+    waitingForCaps: 'Warte auf Angaben des Babygeräts …',
+    nothingReported: 'Die Kamera meldet keine Werte.',
+    resetCamera: 'Kamera zurücksetzen',
+    rateLabel: 'Bilder pro Sekunde',
+    rate: (rate: number) => (rate === 0 ? 'Wie Bildqualität' : `${rate} Bilder/s`),
+    cameraRate: (rate: number) => `Kamera liefert ${rate} Bilder/s`,
+    split: 'Vergleich: links Original, rechts aufgehellt',
+    filter: {
+      gain: (value: number) => `Verstärkung ${number(value)}×`,
+      gamma: (value: number) => `Gamma ${number(value)}`,
+      contrast: (value: number) => `Kontrast ${number(value)}`,
+      average: (value: number) =>
+        value === 1 ? 'Mittelung aus' : `Mittelung über ${value} Bilder`,
+      grayscale: 'Graustufen',
+    },
+    describeFilter: ({ gain, gamma, contrast, average, grayscale }: Filter) =>
+      [
+        `Verstärkung ${number(gain)}×`,
+        `Gamma ${number(gamma)}`,
+        `Kontrast ${number(contrast)}`,
+        average === 1 ? 'Mittelung aus' : `Mittelung ${average}`,
+        grayscale && 'Graustufen',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    path: {
+      off: () => 'noch nicht aktiv',
+      worker: (fps: number) => `Babygerät verarbeitet ${fps} Bilder/s (Worker)`,
+      canvas: (fps: number) => `Babygerät verarbeitet ${fps} Bilder/s (Canvas)`,
+      failed: () => 'auf dem Babygerät nicht möglich, es sendet das Original',
+    },
+    intensity: (value: number) => `Stärke ${value} %`,
+    lightOn: (value: number) => `Rotlicht ${value} %`,
+    lightWaiting: 'Noch nicht aktiv oder am Babygerät weggetippt',
+    received: (width: number, height: number, rate: number) =>
+      `Empfangen: ${width}×${height}, ${rate} Bilder/s`,
+    viewFailed: 'Dieses Gerät kann das Bild nicht aufhellen (WebGL 2 fehlt).',
   },
 
   alarm: {

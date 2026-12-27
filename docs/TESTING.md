@@ -60,3 +60,16 @@ Manual:
 - [ ] "Nur Ton" and back: the picture returns within a few seconds without touching the baby device.
 - [ ] Compare battery drain and temperature of low, medium and high over 1 hour each.
 - [ ] Parent on mobile data with "low": note the data use per hour.
+
+## Iteration 4: night lab
+
+Automated in Chromium: all modes alone and combined, camera switch, return of the parent. N4 is only
+covered through its canvas fallback. **The worker path for Safari is untested.**
+
+Manual: follow [NIGHT-MODE-TESTS.md](NIGHT-MODE-TESTS.md), and in addition:
+
+- [ ] N4 on the iPhone: the app reports "Worker", the picture has the right orientation and colors.
+- [ ] N4 on, then rotate the iPhone, then switch the camera: the picture continues.
+- [ ] N4 on for 1 hour: no overheating, and the frame rate stays stable.
+- [ ] N3 on an iPhone parent and in desktop Safari and Firefox.
+- [ ] N5: the red screen appears within 2 s, a tap wakes the device, the parent notices it.

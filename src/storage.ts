@@ -1,6 +1,18 @@
 import { LOSS_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
+import {
+  DEFAULT_LIGHT,
+  DEFAULT_NIGHT,
+  DEFAULT_VIEW,
+  parseLight,
+  parseNight,
+  parseView,
+  type LightSettings,
+  type NightSettings,
+  type ViewSettings,
+} from './media/night/settings'
 import { DEFAULT_QUALITY, isQuality, type Quality } from './media/quality'
 import { isPairing, type Pairing } from './pairing'
+import { inRange, isBool } from './validate'
 
 export type Role = 'baby' | 'parent'
 
@@ -10,6 +22,9 @@ export interface Settings {
   noiseLevel: number
   noiseSeconds: number
   quality: Quality
+  night: NightSettings
+  view: ViewSettings
+  light: LightSettings
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +33,26 @@ export const DEFAULT_SETTINGS: Settings = {
   noiseLevel: NOISE_LEVEL.default,
   noiseSeconds: NOISE_SECONDS.default,
   quality: DEFAULT_QUALITY,
+  night: DEFAULT_NIGHT,
+  view: DEFAULT_VIEW,
+  light: DEFAULT_LIGHT,
+}
+
+const numberIn =
+  ({ min, max }: { min: number; max: number }) =>
+  (value: unknown): number | null =>
+    inRange(value, min, max) ? value : null
+
+/** Old or damaged stored data falls back to the default, value by value. */
+const parsers: { [K in keyof Settings]: (value: unknown) => Settings[K] | null } = {
+  lossSeconds: numberIn(LOSS_SECONDS),
+  noiseAlarm: (value) => (isBool(value) ? value : null),
+  noiseLevel: numberIn(NOISE_LEVEL),
+  noiseSeconds: numberIn(NOISE_SECONDS),
+  quality: (value) => (isQuality(value) ? value : null),
+  night: parseNight,
+  view: parseView,
+  light: parseLight,
 }
 
 const PREFIX = 'obyph.v1.'
@@ -54,18 +89,16 @@ export const clearPairing = (role: Role): void => {
   }
 }
 
-export const loadSettings = (): Settings => {
-  const stored = read('settings')
-  if (typeof stored !== 'object' || stored === null) return { ...DEFAULT_SETTINGS }
-  // Keep only known keys whose type still matches, so old or damaged data cannot break the app.
-  const known = Object.entries(stored).filter(
-    ([key, value]) =>
-      key in DEFAULT_SETTINGS && typeof value === typeof DEFAULT_SETTINGS[key as keyof Settings],
-  )
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...Object.fromEntries(known) }
-  if (!isQuality(settings.quality)) settings.quality = DEFAULT_QUALITY
-  return settings
+export const parseSettings = (data: unknown): Settings => {
+  const stored = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>
+  const entries = Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) => [
+    key,
+    parsers[key as keyof Settings](stored[key]) ?? fallback,
+  ])
+  return Object.fromEntries(entries) as Settings
 }
+
+export const loadSettings = (): Settings => parseSettings(read('settings'))
 
 export const saveSettings = (change: Partial<Settings>): void =>
   write('settings', { ...loadSettings(), ...change })

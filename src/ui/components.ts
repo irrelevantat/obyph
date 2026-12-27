@@ -92,7 +92,8 @@ export const select = <T extends string>(
 ): HTMLElement => {
   const input = h(
     'select',
-    {},
+    // Without this, screen readers would add all options to the name.
+    { ariaLabel: label },
     ...Object.entries<string>(options).map(([key, text]) => h('option', { value: key }, text)),
   )
   input.value = value

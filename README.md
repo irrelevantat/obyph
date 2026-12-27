@@ -43,6 +43,9 @@ After a reload or restart, one tap on "Starten" or "Verbinden" is enough. To pai
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
+**Dark room:** the "Nachtlabor" panel on the parent device has five experimental modes for more
+visible pictures. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
+
 ## Privacy model
 
 - Media is never relayed through or stored on any server. There is deliberately no TURN server.

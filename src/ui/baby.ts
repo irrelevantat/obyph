@@ -1,10 +1,10 @@
 import { HEARTBEAT_MS, SLOW_CONNECT_MS } from '../config'
 import { t } from '../i18n'
-import { Capture } from '../media/capture'
+import { BabyMedia } from '../media/baby-media'
 import { LevelMeter } from '../media/level'
-import { DEFAULT_QUALITY, limitSender, PRESETS } from '../media/quality'
+import { DEFAULT_LIGHT } from '../media/night/settings'
 import { createPairing, type Pairing } from '../pairing'
-import type { BabyState } from '../protocol'
+import type { Message } from '../protocol'
 import { PartnerLink } from '../room'
 import { loadPairing, savePairing } from '../storage'
 import { WakeLock } from '../wakelock'
@@ -51,14 +51,9 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
     let pairingVisible = !pairing.pin
     let lastAcquire = 0
     let slowTimer = 0
-    let quality = DEFAULT_QUALITY
-    let applyError = ''
-    let maxBitrate = 0
-    let limited: { sender: RTCRtpSender; quality: string } | null = null
-    let sentState = ''
-    let queue = Promise.resolve()
+    let light = DEFAULT_LIGHT
+    let sent: Record<string, string> = {}
 
-    const capture = new Capture()
     const status = notice('status')
     const problem = notice('error')
     const captureProblem = notice('error')
@@ -71,8 +66,17 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
       autoplay: true,
       playsInline: true,
       ariaLabel: t.baby.preview,
-      srcObject: capture.stream,
     })
+    const media = new BabyMedia(preview, {
+      onReplace: (old, next) => void link.replaceTrack(old, next).catch(() => undefined),
+      onAudio: (track) => {
+        meter?.stop()
+        meter = new LevelMeter(track, level.set)
+      },
+      onChange: () => report(),
+    })
+    const { capture } = media
+    preview.srcObject = capture.stream
     const pairingSlot = h('div')
     const pairingToggle = button('', () => {
       pairingVisible = !pairingVisible
@@ -88,8 +92,18 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
       className: 'dim',
       ariaLabel: t.baby.wake,
       hidden: true,
-      onclick: () => (dimOverlay.hidden = true),
+      onclick: () => {
+        dimOverlay.hidden = true
+        report()
+      },
     })
+    // A page cannot change the screen brightness. All it can do is show a darker color.
+    const showLight = () => {
+      const red = Math.round((light.intensity / 100) * 255)
+      dimOverlay.style.backgroundColor = light.on ? `rgb(${red} 0 0)` : '#000'
+      if (light.on) dimOverlay.hidden = false
+      report()
+    }
 
     const waitForPartner = () => {
       status.set(t.baby.waiting)
@@ -100,58 +114,18 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         slowTimer = window.setTimeout(() => problem.set(t.common.slow), SLOW_CONNECT_MS)
     }
 
-    /** Runs changes one after another. Parallel applyConstraints calls cancel each other. */
-    const enqueue = (change: () => Promise<void>) => {
-      queue = queue.then(change).then(
-        () => {
-          applyError = ''
-        },
-        (error: unknown) => {
-          applyError = error instanceof Error ? error.name : 'Error'
-        },
-      )
-      void queue.then(syncState)
-    }
-
-    const readState = (): BabyState => {
-      const { width = 0, height = 0, frameRate = 0 } = capture.videoTrack?.getSettings() ?? {}
-      return {
-        quality,
-        width,
-        height,
-        frameRate: Math.round(frameRate),
-        maxBitrate: quality === 'audio' ? 0 : maxBitrate,
-        error: applyError,
-      }
+    const sendIfChanged = (message: Message) => {
+      const text = JSON.stringify(message)
+      if (!link.connected || sent[message.type] === text) return
+      sent[message.type] = text
+      link.send(message)
     }
 
     /** Tells the parent device what is in effect, whenever that has changed. */
-    const syncState = () => {
-      if (!link.connected) return
-      const state = readState()
-      const text = JSON.stringify(state)
-      if (text === sentState) return
-      sentState = text
-      link.send({ type: 'state', state })
-    }
-
-    // Every connection has a new sender, which only accepts limits once it is negotiated. Checking
-    // with each heartbeat covers both.
-    const syncEncoder = async (): Promise<void> => {
-      const sender = link.connection
-        ?.getSenders()
-        .find(({ track }) => track !== null && track === capture.videoTrack)
-      if (!sender || (limited?.sender === sender && limited.quality === quality)) return
-      const wanted = quality
-      const preset = PRESETS[wanted]
-      try {
-        await limitSender(sender, preset)
-        limited = { sender, quality: wanted }
-        maxBitrate = preset?.maxBitrate ?? 0
-        syncState()
-      } catch {
-        limited = null
-      }
+    const report = () => {
+      sendIfChanged({ type: 'caps', caps: media.readCaps() })
+      const lightOn = light.on && !dimOverlay.hidden
+      sendIfChanged({ type: 'state', state: { ...media.readState(), lightOn } })
     }
 
     const link = new PartnerLink('baby', pairing, {
@@ -160,17 +134,19 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         status.set(t.baby.connected)
         status.element.classList.add('ok')
         problem.set(null)
-        sentState = ''
-        syncState()
+        sent = {}
+        report()
       },
       onDisconnected: () => {
         if (!disposed) waitForPartner()
       },
       onMessage: (message) => {
-        if (message.type !== 'setQuality') return
-        quality = message.quality
-        enqueue(() => capture.setPreset(PRESETS[message.quality]))
-        void syncEncoder()
+        if (message.type === 'setQuality') media.setQuality(message.quality)
+        else if (message.type === 'setNight') media.setNight(message.night)
+        else if (message.type === 'setLight') {
+          light = message.light
+          showLight()
+        }
       },
       onPinned: (pinned) => {
         pairing = pinned
@@ -184,14 +160,6 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         if (text && !link.connected) problem.set(text)
       },
     })
-
-    capture.onTrack = (track, old) => {
-      if (old) void link.replaceTrack(old, track).catch(() => undefined)
-      if (track.kind === 'audio') {
-        meter?.stop()
-        meter = new LevelMeter(track, level.set)
-      }
-    }
 
     const acquire = async (): Promise<void> => {
       lastAcquire = Date.now()
@@ -207,8 +175,9 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
     const heartbeat = window.setInterval(() => {
       const mic = capture.micLive && meter?.running === true
       link.send({ type: 'hb', level: meter?.takePeak() ?? 0, mic, camera: capture.cameraLive })
-      void syncEncoder()
-      syncState()
+      media.measure()
+      void media.limitEncoder(link.connection)
+      report()
       if (mic && capture.cameraLive) return
       // Calls, Siri or another app can take the camera or microphone away.
       meter?.resume()
@@ -221,7 +190,7 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
 
     const switchCamera = button(t.baby.switchCamera, () => {
       switchCamera.disabled = true
-      void capture
+      void media
         .switchCamera()
         .then(
           () => captureProblem.set(null),
@@ -229,7 +198,7 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         )
         .finally(() => {
           switchCamera.disabled = false
-          if (disposed) capture.stop()
+          if (disposed) media.stop()
         })
     })
 
@@ -248,7 +217,14 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
       h(
         'div',
         { className: 'row' },
-        button(t.baby.dim, () => (dimOverlay.hidden = false), 'primary'),
+        button(
+          t.baby.dim,
+          () => {
+            dimOverlay.hidden = false
+            report()
+          },
+          'primary',
+        ),
         switchCamera,
         pairingToggle,
         button(t.common.stop, () => showStart(null)),
@@ -268,7 +244,7 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         }
         lastAcquire = Date.now()
         waitForPartner()
-        link.setStream(capture.stream)
+        link.setStream(media.outgoing)
         link.start()
       },
       (error: unknown) => {
@@ -282,7 +258,7 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
       clearTimeout(slowTimer)
       link.stop()
       meter?.stop()
-      capture.stop()
+      media.stop()
       wakeLock.stop()
     }
   }

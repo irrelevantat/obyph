@@ -7,9 +7,11 @@ import {
   SLOW_CONNECT_MS,
 } from '../config'
 import { t } from '../i18n'
+import { FilteredView } from '../media/night/view'
 import { NoiseDetector } from '../noise'
 import { mergePairing, parseLink, type Pairing } from '../pairing'
 import { PartnerLink } from '../room'
+import { readReceivedVideo } from '../stats'
 import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
@@ -25,8 +27,10 @@ import {
   slider,
   toggle,
 } from './components'
+import { nightLab } from './night-lab'
 
 const CHECK_MS = 250
+const STATS_MS = 1000
 
 export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void) => {
   let endSession: () => void = noop
@@ -107,12 +111,21 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       // Playing a silent stream inside the tap allows this element to play sound later on.
       srcObject: context.createMediaStreamDestination().stream,
     })
+    const view = new FilteredView(video, () => problem.set(t.night.viewFailed))
+    const lab = nightLab(settings, (update) => {
+      change(update)
+      if (update.view) view.set(update.view)
+      if (update.night) link.send({ type: 'setNight', night: update.night })
+      if (update.light) link.send({ type: 'setLight', light: update.light })
+    })
     const placeholder = h('p', { className: 'placeholder', hidden: true }, t.parent.audioOnly)
     const applied = notice('muted')
     const showQuality = () => {
       const audioOnly = settings.quality === 'audio'
       placeholder.hidden = !audioOnly
       video.classList.toggle('off', audioOnly)
+      if (audioOnly) view.stop()
+      else view.set(settings.view)
     }
     const enableSound = button(t.parent.enableSound, () => play(), 'primary')
     enableSound.hidden = true
@@ -158,14 +171,20 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     }
 
     const link = new PartnerLink('parent', pairing, {
-      onConnected: () => link.send({ type: 'setQuality', quality: settings.quality }),
+      onConnected: () => {
+        link.send({ type: 'setQuality', quality: settings.quality })
+        link.send({ type: 'setNight', night: settings.night })
+        link.send({ type: 'setLight', light: settings.light })
+      },
       onDisconnected: () => {
         if (disposed) return
         if (watchdog.trip()) raiseLoss()
         else showConnecting(t.parent.lost)
       },
       onMessage: (message) => {
+        if (message.type === 'caps') lab.setCaps(message.caps)
         if (message.type === 'state') {
+          lab.setState(message.state)
           const { width, height, frameRate, maxBitrate, error } = message.state
           const kbps = Math.round(maxBitrate / 1000)
           if (error) applied.set(t.parent.applyError(error))
@@ -201,6 +220,18 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       if (watchdog.expired(performance.now())) raiseLoss()
     }, CHECK_MS)
 
+    const statsTimer = window.setInterval(() => {
+      const { connection } = link
+      if (!connection) {
+        lab.setReceived(null)
+        return
+      }
+      void connection.getStats().then(
+        (report) => lab.setReceived(readReceivedVideo(report)),
+        () => undefined,
+      )
+    }, STATS_MS)
+
     const wakeLock = new WakeLock((active) => wakeNotice.set(active ? null : t.common.noWakeLock))
     wakeLock.start()
 
@@ -211,7 +242,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       problem.element,
       wakeNotice.element,
       identityNotice.element,
-      h('div', { className: 'stage' }, video, placeholder),
+      h('div', { className: 'stage' }, video, view.canvas, placeholder),
+      lab.summary,
       enableSound,
       level.element,
       disclosure(
@@ -223,6 +255,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         }),
         applied.element,
       ),
+      lab.element,
       disclosure(
         t.parent.noiseSettings,
         toggle(t.parent.noiseAlarm, settings.noiseAlarm, (noiseAlarm) => change({ noiseAlarm })),
@@ -272,6 +305,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     return () => {
       disposed = true
       clearInterval(checker)
+      clearInterval(statsTimer)
+      view.stop()
       clearTimeout(slowTimer)
       link.stop()
       alarm.close()
