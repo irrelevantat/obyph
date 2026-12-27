@@ -11,11 +11,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Runners with macOS are rare, so there are only two jobs. A failed step does not hide the next one.
+# Runners with macOS are rare, so there is only one job. A failed step does not hide the next ones.
 jobs:
   test:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      BUILD: >-
+        xcodebuild -project apple/Obyph.xcodeproj -scheme Probe -configuration Release
+        -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -34,18 +38,9 @@ jobs:
         run: |
           export INTEROP_PROGRAM="$(swift build --package-path apple/Interop --show-bin-path)/interop-native"
           npx playwright test -c playwright.interop.config.ts --trace off
-
-  probe:
-    runs-on: macos-26
-    timeout-minutes: 45
-    env:
-      BUILD: >-
-        xcodebuild -project apple/Obyph.xcodeproj -scheme Probe -configuration Release
-        -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build for iOS without signing
+      - name: Build the probe for iOS without signing
+        if: ${{ !cancelled() }}
         run: $BUILD -destination generic/platform=iOS
-      - name: Build for macOS without signing
+      - name: Build the probe for macOS without signing
         if: ${{ !cancelled() }}
         run: $BUILD -destination generic/platform=macOS
