@@ -85,6 +85,17 @@
   inset: 0;
   background: var(--stage);
 }
+/* The comparison is cut in the middle of the stage, wherever an enlarged picture has been moved. */
+.filtered.split {
+  clip-path: inset(0 0 0 var(--middle, 50%));
+}
+.ob-stage[data-mode='live']:has(.split:not([hidden]))::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 1px);
+  width: 2px;
+  background: var(--on-stage);
+}
 
 @media (min-width: 700px) {
   .ob-setup {

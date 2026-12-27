@@ -24,25 +24,18 @@ const GRADE = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D averaged;
-uniform sampler2D frame;
 uniform float gain;
 uniform float gamma;
 uniform float contrast;
 uniform bool grayscale;
-uniform bool split;
 out vec4 color;
 void main() {
   // Video rows start at the top, WebGL rows at the bottom.
   vec2 at = vec2(uv.x, 1.0 - uv.y);
-  if (split && uv.x < 0.5) {
-    color = vec4(texture(frame, at).rgb, 1.0);
-    return;
-  }
   vec3 c = clamp(texture(averaged, at).rgb * gain, 0.0, 1.0);
   c = pow(c, vec3(1.0 / gamma));
   c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
   if (grayscale) c = vec3(dot(c, vec3(0.2126, 0.7152, 0.0722)));
-  if (split && uv.x < 0.503) c = vec3(1.0);
   color = vec4(c, 1.0);
 }`
 
@@ -81,13 +74,7 @@ export class NightRenderer {
     this.frame = this.texture()
   }
 
-  render(
-    source: TexImageSource,
-    width: number,
-    height: number,
-    filter: Filter,
-    split = false,
-  ): void {
+  render(source: TexImageSource, width: number, height: number, filter: Filter): void {
     const { gl, canvas } = this
     if (gl.isContextLost()) throw new Error('WebGL context lost')
     let weight = averageWeight(filter.average)
@@ -116,13 +103,11 @@ export class NightRenderer {
     gl.useProgram(this.grade)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.bindTexture(gl.TEXTURE_2D, next.texture)
-    gl.uniform1i(this.uniform(this.grade, 'frame'), 0)
     gl.uniform1i(this.uniform(this.grade, 'averaged'), 1)
     gl.uniform1f(this.uniform(this.grade, 'gain'), filter.gain)
     gl.uniform1f(this.uniform(this.grade, 'gamma'), filter.gamma)
     gl.uniform1f(this.uniform(this.grade, 'contrast'), filter.contrast)
     gl.uniform1i(this.uniform(this.grade, 'grayscale'), Number(filter.grayscale))
-    gl.uniform1i(this.uniform(this.grade, 'split'), Number(split))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     this.targets = [next, history]

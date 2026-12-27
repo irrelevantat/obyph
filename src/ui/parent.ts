@@ -40,6 +40,7 @@ import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
 import { soundStrip, stage, stateBlock, type StateView } from './watching'
+import { zoomable } from './zoom'
 
 const CHECK_MS = 250
 const STATS_MS = 1000
@@ -173,7 +174,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       srcObject: context.createMediaStreamDestination().stream,
     })
     const view = new FilteredView(video, () => viewProblem.set(t.dark.viewFailed))
-    const picture = stage(video, view.canvas)
+    const picture = zoomable(stage(video, view.canvas), video)
     const showView = () => {
       if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)

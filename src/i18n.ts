@@ -143,6 +143,11 @@ const de = {
 
     video: 'Live-Bild vom Babygerät',
     live: 'Live',
+    larger: 'Vergrößern',
+    smaller: 'Verkleinern',
+    showAll: 'Alles zeigen',
+    closeUp: (zoom: number) => `Ausschnitt ${number(zoom)}×`,
+    wholePicture: 'Ganzes Bild',
     sounds: 'Geräusche',
     soundNow: (level: number) => `Jetzt ${level}`,
     limit: 'Grenze',
@@ -437,6 +442,11 @@ const en: typeof de = {
 
     video: 'Live picture from the baby device',
     live: 'Live',
+    larger: 'Zoom in',
+    smaller: 'Zoom out',
+    showAll: 'Show all',
+    closeUp: (zoom) => `Close-up ${number(zoom)}×`,
+    wholePicture: 'Whole picture',
     sounds: 'Sounds',
     soundNow: (level) => `Now ${level}`,
     limit: 'Limit',

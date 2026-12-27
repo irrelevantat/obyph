@@ -48,6 +48,10 @@ After a reload or restart, the app opens where the device was last time, and one
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
+**A closer look:** enlarge the picture on the parent device with two fingers or a double tap, on a
+computer with Ctrl and the mouse wheel or a double click, or with "Vergrößern" on the picture. Drag it
+to see another part. The alarms do not depend on what is shown.
+
 **Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
