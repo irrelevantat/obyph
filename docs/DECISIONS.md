@@ -37,9 +37,10 @@ Choices made during implementation that the [concept](CONCEPT.md) leaves open, a
 
 ## Open questions
 
-- **`main` and deployment:** the repository was empty and work happened on a feature branch, so `main`
-  does not exist yet and nothing is deployed. The owner has to create `main` and enable GitHub Pages
-  (Settings → Pages → Source: GitHub Actions).
+- **Pages deployment:** GitHub made the first pushed feature branch the default branch and allowed only
+  that one to deploy to the `github-pages` environment, so the first deployment from `main` was
+  rejected. The owner has to make `main` the default branch (Settings → General) and allow it under
+  Settings → Environments → github-pages → Deployment branches.
 - **Relay choice:** Trystero derives five of its default relays from `APP_ID`. One of the five was down
   during development. If more fail, changing `APP_ID` selects others, but separates old and new
   versions of the app.

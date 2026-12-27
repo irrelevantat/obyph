@@ -92,6 +92,9 @@ Camera access needs a secure context: `localhost` or HTTPS.
 3. Change `APP_ID` in `src/config.ts` to your own `owner/repo/v1`.
 4. Push to `main`. The workflow checks, builds and deploys the site.
 
+If the deployment fails with "Branch main is not allowed to deploy", add `main` under **Settings →
+Environments → github-pages → Deployment branches**.
+
 ## Documentation
 
 [Concept](docs/CONCEPT.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
