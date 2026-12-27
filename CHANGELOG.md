@@ -18,6 +18,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Native app for iPhone, iPad and Mac, phase 0 (feasibility): Trystero's signaling in Swift, tested against
+  the web app, its own audio engine, and a probe app for tests on real devices. See
+  [docs/TESTING-APPLE.md](docs/TESTING-APPLE.md). There is no usable app yet.
 - Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own
   sound, shape and color. It is off by default and says so when it cannot work without a picture.
 - The picture can float in a small window above other windows and tabs (picture-in-picture), in
