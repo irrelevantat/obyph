@@ -9,12 +9,13 @@ export const LOSS_SECONDS = { min: 5, max: 60, default: 10 }
 
 export const NOISE_LEVEL = { min: 5, max: 95, default: 60 }
 export const NOISE_SECONDS = { min: 0.5, max: 10, step: 0.5, default: 1.5 }
+export const MOTION_SECONDS = { min: 1, max: 10, step: 0.5, default: 2 }
 
 /** Without a heartbeat for this long, the parent no longer claims to be watching. */
 export const FRESH_MS = 3500
 
-/** Time to reach the baby before the noise alarm can start again. */
-export const NOISE_PAUSE_MS = 60_000
+/** Time to reach the baby before the noise or motion alarm can start again. */
+export const ALARM_PAUSE_MS = 60_000
 
 /** How long a device looks for its partner before it rebuilds the room and its relay sockets. */
 export const REJOIN_MS = 90_000

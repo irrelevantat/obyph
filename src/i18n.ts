@@ -2,6 +2,17 @@ import type { Filter } from './media/night/settings'
 import type { LinkQuality } from './stats'
 import type { Theme } from './theme'
 
+/** Which of the two alarms are paused. */
+export type Paused = 'noise' | 'motion' | 'both'
+
+/** A share from 0 to 1 as a number of percent. */
+const percent = (share: number): number => Math.round(share * 100)
+
+const sentence = (parts: (string | false)[]): string => {
+  const text = parts.filter(Boolean).join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 const number = (value: number): string => value.toLocaleString(t.locale)
 
 /** Every string the user can see. Add a language by adding an object of the same shape. */
@@ -133,8 +144,14 @@ const de = {
     late: 'Warte',
     lastSignal: (seconds: number) =>
       `Letztes Signal vor ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
-    paused: (seconds: number) =>
-      `Geräuschalarm pausiert noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
+    paused: (which: Paused, seconds: number) =>
+      `${
+        {
+          noise: 'Geräuschalarm pausiert',
+          motion: 'Bewegungsalarm pausiert',
+          both: 'Geräusch- und Bewegungsalarm pausieren',
+        }[which]
+      } noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
     muted: 'Ton ist aus',
     mutedDetail: 'Der Browser spielt den Ton erst nach einem Tippen ab.',
     enableSound: 'Ton einschalten',
@@ -150,16 +167,20 @@ const de = {
     to: 'jetzt',
 
     alarm: 'Alarm',
-    alarmValue: (limit: number | null, seconds: number) =>
-      limit === null
-        ? `Ohne Signal nach ${seconds} Sekunden`
-        : `Ab Lautstärke ${limit}, ohne Signal nach ${seconds} Sekunden`,
+    alarmValue: (limit: number | null, motion: 'off' | 'on' | 'inactive', seconds: number) =>
+      sentence([
+        limit !== null && `ab Lautstärke ${limit}`,
+        motion === 'on' && 'bei Bewegung',
+        motion === 'inactive' && 'Bewegungsalarm nicht aktiv',
+        `ohne Signal nach ${seconds} Sekunden`,
+      ]),
     noiseAlarm: 'Alarm bei Geräuschen',
     noiseHint: 'Die Grenze ziehst du bei „Geräusche“, am besten bei ruhigem Zimmer.',
     noiseSeconds: 'Mindestens so lange laut',
     lossSeconds: 'Alarm ohne Signal nach',
     seconds: (seconds: number) => `${number(seconds)} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`,
-    pauseHint: 'Nach dem Ausschalten pausiert der Geräuschalarm eine Minute.',
+    pauseHint:
+      'Nach dem Ausschalten pausiert der Alarm eine Minute. Ein Geräuschalarm hält dabei auch den Bewegungsalarm an.',
 
     picture: 'Bild',
     quality: 'Qualität',
@@ -200,6 +221,29 @@ const de = {
     applied: (width: number, height: number, frameRate: number, kbps: number) =>
       `Babygerät sendet: ${width}×${height}, ${frameRate} Bilder/s${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Babygerät sendet: nur Ton',
+  },
+
+  motion: {
+    alarm: 'Alarm bei Bewegung',
+    hint: 'Dieses Gerät vergleicht dafür das Bild. Bei „Nur Ton“ oder ohne Bild ist der Alarm nicht aktiv.',
+    warning:
+      'Auch Schatten, Ventilatoren und Haustiere können ihn auslösen. Ein ruhiges Bild sagt nichts darüber, ob es dem Baby gut geht.',
+    inactive: 'Bewegungsalarm nicht aktiv.',
+    problems: {
+      audio:
+        'Der Bewegungsalarm ist nicht aktiv, weil nur Ton ankommt. Wähl unter „Bild“ eine andere Qualität.',
+      picture:
+        'Der Bewegungsalarm ist nicht aktiv, weil kein aktuelles Bild ankommt. Prüfe das Babygerät.',
+      failed:
+        'Der Bewegungsalarm ist nicht aktiv, weil dieser Browser das Bild nicht auswerten kann. Nimm einen anderen Browser.',
+    },
+    sensitivity: 'Empfindlichkeit',
+    sensitivities: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
+    from: (share: number) => `ab ${percent(share)} %`,
+    value: (now: number, highest: number) =>
+      `Bewegung jetzt auf ${percent(now)} % des Bildes, in der letzten Minute höchstens ${percent(highest)} %.`,
+    noValue: 'Noch keine Messung.',
+    seconds: 'Bewegung mindestens',
   },
 
   dark: {
@@ -301,6 +345,8 @@ const de = {
     lossHint: 'Sieh nach dem Baby und prüfe das Babygerät.',
     noise: 'Es ist laut',
     noiseHint: (level: number, limit: number) => `Lautstärke ${level}, deine Grenze ist ${limit}.`,
+    motion: 'Bewegung',
+    motionHint: (share: number) => `Im Bild bewegt sich etwas, auf ${percent(share)} % der Fläche.`,
     test: 'Testalarm',
     testHint: 'So klingt der Alarm. Ist er laut genug?',
     ack: 'Alarm ausschalten',
@@ -427,8 +473,10 @@ const en: typeof de = {
     noMic: 'The microphone of the baby device delivers no sound. Check the baby device.',
     late: 'Waiting',
     lastSignal: (seconds) => `Last signal ${seconds} ${seconds === 1 ? 'second' : 'seconds'} ago.`,
-    paused: (seconds) =>
-      `Noise alarm paused for another ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
+    paused: (which, seconds) =>
+      `${
+        { noise: 'Noise alarm', motion: 'Motion alarm', both: 'Noise and motion alarm' }[which]
+      } paused for another ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
     muted: 'Sound is off',
     mutedDetail: 'The browser plays sound only after a tap.',
     enableSound: 'Turn on sound',
@@ -444,16 +492,20 @@ const en: typeof de = {
     to: 'now',
 
     alarm: 'Alarm',
-    alarmValue: (limit, seconds) =>
-      limit === null
-        ? `Without a signal after ${seconds} seconds`
-        : `From loudness ${limit}, without a signal after ${seconds} seconds`,
+    alarmValue: (limit, motion, seconds) =>
+      sentence([
+        limit !== null && `from loudness ${limit}`,
+        motion === 'on' && 'on motion',
+        motion === 'inactive' && 'motion alarm not active',
+        `without a signal after ${seconds} seconds`,
+      ]),
     noiseAlarm: 'Alarm on noise',
     noiseHint: 'Drag the limit under “Sounds”, ideally while the room is quiet.',
     noiseSeconds: 'Loud for at least',
     lossSeconds: 'Alarm without a signal after',
     seconds: (seconds) => `${number(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`,
-    pauseHint: 'After you turn an alarm off, the noise alarm pauses for one minute.',
+    pauseHint:
+      'After you turn an alarm off, it pauses for one minute. A noise alarm also pauses the motion alarm.',
 
     picture: 'Picture',
     quality: 'Quality',
@@ -488,6 +540,29 @@ const en: typeof de = {
     applied: (width, height, frameRate, kbps) =>
       `Baby device sends: ${width}×${height}, ${frameRate} fps${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Baby device sends: sound only',
+  },
+
+  motion: {
+    alarm: 'Alarm on motion',
+    hint: 'This device compares the picture for it. With “Sound only” or without a picture the alarm is not active.',
+    warning:
+      'Shadows, fans and pets can trigger it as well. A still picture says nothing about whether the baby is well.',
+    inactive: 'Motion alarm not active.',
+    problems: {
+      audio:
+        'The motion alarm is not active because only sound arrives. Choose another quality under “Picture”.',
+      picture:
+        'The motion alarm is not active because no current picture arrives. Check the baby device.',
+      failed:
+        'The motion alarm is not active because this browser cannot examine the picture. Use another browser.',
+    },
+    sensitivity: 'Sensitivity',
+    sensitivities: { low: 'Low', medium: 'Medium', high: 'High' },
+    from: (share) => `from ${percent(share)}%`,
+    value: (now, highest) =>
+      `Motion now in ${percent(now)}% of the picture, at most ${percent(highest)}% in the last minute.`,
+    noValue: 'Not measured yet.',
+    seconds: 'Motion for at least',
   },
 
   dark: {
@@ -588,6 +663,8 @@ const en: typeof de = {
     lossHint: 'Look after the baby and check the baby device.',
     noise: 'It is loud',
     noiseHint: (level, limit) => `Loudness ${level}, your limit is ${limit}.`,
+    motion: 'Motion',
+    motionHint: (share) => `Something is moving in ${percent(share)}% of the picture.`,
     test: 'Test alarm',
     testHint: 'This is what the alarm sounds like. Is it loud enough?',
     ack: 'Turn off alarm',

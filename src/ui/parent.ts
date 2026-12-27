@@ -1,9 +1,9 @@
 import { resumeAudio, unlockAudio, useLoudPlayback } from '../audio'
 import {
+  ALARM_PAUSE_MS,
   FRESH_MS,
   LOSS_SECONDS,
   NOISE_LEVEL,
-  NOISE_PAUSE_MS,
   NOISE_SECONDS,
   SLOW_CONNECT_MS,
 } from '../config'
@@ -36,10 +36,11 @@ import {
 } from './components'
 import { darkRoom, limitBrightening } from './dark-room'
 import { h, noop } from './dom'
+import { motionWatch } from './motion-watch'
 import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
-import { soundStrip, stage, stateBlock, type StateView } from './watching'
+import { soundStrip, stage, stateBlock, type StageMode, type StateView } from './watching'
 
 const CHECK_MS = 250
 const STATS_MS = 1000
@@ -142,7 +143,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const noise = new NoiseDetector(settings.noiseLevel, settings.noiseSeconds * 1000)
     const history = new LoudnessHistory()
     const alarm = new AlarmOverlay((kind) => {
-      if (kind === 'noise') noise.pause(performance.now(), NOISE_PAUSE_MS)
+      const now = performance.now()
+      if (kind === 'noise') noise.pause(now, ALARM_PAUSE_MS)
+      // Whoever goes to a loud baby needs no second alarm for its movement.
+      if (kind === 'noise' || kind === 'motion') motion.pause(now, ALARM_PAUSE_MS)
       showState()
     })
     let disposed = false
@@ -178,6 +182,30 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)
       if (!settings.view.on) viewProblem.set(null)
+    }
+
+    const motion = motionWatch({
+      video,
+      settings,
+      change: (update) => {
+        change(update)
+        showAlarmValue()
+      },
+      mode: () => picture.element.dataset.mode as StageMode,
+      visible: () => alarmTray.element.open,
+      // A running alarm is not replaced. Loss and noise matter more.
+      onMotion: (share) => {
+        if (!alarm.active) alarm.open('motion', t.alarm.motionHint(share))
+      },
+    })
+    const showPause = (now: number): string | null => {
+      const noisePause = settings.noiseAlarm ? noise.pausedFor(now) : 0
+      const watching = settings.motionAlarm && !motion.problem(now)
+      const motionPause = watching ? motion.pausedFor(now) : 0
+      const seconds = Math.ceil(Math.max(noisePause, motionPause) / 1000)
+      if (seconds === 0) return null
+      const which = noisePause === 0 ? 'motion' : motionPause === 0 ? 'noise' : 'both'
+      return t.parent.paused(which, seconds)
     }
 
     const retry = button({ label: t.parent.retry, onClick: () => link.reconnect() })
@@ -234,12 +262,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         return { state: 'wait', word: muted, detail: mutedDetail, action: enableSound }
       }
       const loud = level >= noise.threshold
-      const pause = settings.noiseAlarm ? Math.ceil(noise.pausedFor(now) / 1000) : 0
-      const detail = loud ? t.parent.loudDetail(level, noise.threshold) : lastSignal
+      const details = [
+        loud ? t.parent.loudDetail(level, noise.threshold) : lastSignal,
+        settings.motionAlarm && motion.problem(now) && t.motion.inactive,
+        showPause(now),
+      ]
       return {
         state: loud ? 'loud' : 'watch',
         word: loud ? t.parent.loud : t.parent.quiet,
-        detail: pause > 0 ? `${detail} ${t.parent.paused(pause)}` : detail,
+        detail: details.filter(Boolean).join(' '),
       }
     }
 
@@ -324,8 +355,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         showState()
         state.beat()
         const loud = noise.push(level, now)
-        // A running alarm is not replaced. The loss alarm matters more.
-        if (loud && settings.noiseAlarm && !alarm.active) {
+        // Noise matters more than motion and less than loss. Any other running alarm is not replaced.
+        if (loud && settings.noiseAlarm && (!alarm.active || alarm.active === 'motion')) {
           alarm.open('noise', t.alarm.noiseHint(level, noise.threshold))
         }
       },
@@ -364,6 +395,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           change({ noiseSeconds })
         },
       }),
+      ...motion.elements,
       note(t.parent.pauseHint).element,
       slider({
         ...LOSS_SECONDS,
@@ -379,8 +411,11 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       button({ label: t.parent.testAlarm, onClick: () => alarm.open('test') }),
     )
     const showAlarmValue = () => {
-      const { noiseAlarm, noiseLevel, lossSeconds } = settings
-      alarmTray.setValue(t.parent.alarmValue(noiseAlarm ? noiseLevel : null, lossSeconds))
+      const { noiseAlarm, noiseLevel, motionAlarm, lossSeconds } = settings
+      const inactive = motion.problem(performance.now()) !== null
+      const motionState = !motionAlarm ? 'off' : inactive ? 'inactive' : 'on'
+      const limit = noiseAlarm ? noiseLevel : null
+      alarmTray.setValue(t.parent.alarmValue(limit, motionState, lossSeconds))
     }
 
     const applyProblem = notice('wait')
@@ -411,6 +446,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const changeNight = (update: NightChange) => {
       change(update)
       if (update.view) showView()
+      if (update.night || update.light) motion.reset()
       if (update.night) link.send({ type: 'setNight', night: update.night })
       if (update.light) link.send({ type: 'setLight', light: update.light })
       dark.refresh()
@@ -459,6 +495,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const checker = window.setInterval(() => {
       if (watchdog.expired(performance.now())) raiseLoss()
       else showState()
+      showAlarmValue()
     }, CHECK_MS)
 
     const statsTimer = window.setInterval(() => {
@@ -468,6 +505,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         stats = new StatsReader()
         linkQuality = null
         lab.setReceived(null)
+        motion.setReceived(null)
         linkValues.set(null)
         showTechValue()
         return
@@ -477,6 +515,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           const { video: received, rtt, loss, quality } = stats.read(report.values())
           linkQuality = quality
           lab.setReceived(received)
+          motion.setReceived(received)
           linkValues.set(t.parent.link(rtt, loss))
           showTechValue()
         },
@@ -536,6 +575,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       clearInterval(checker)
       clearInterval(statsTimer)
       view.stop()
+      motion.stop()
       clearTimeout(slowTimer)
       link.stop()
       alarm.close()

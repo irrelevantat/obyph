@@ -34,6 +34,9 @@
   --on-loud: #2b1021;
   --loud-flash: #ffd97a;
   --loud-bar: #ff8b4a;
+  --motion: #f4a3c8;
+  --on-motion: #2b1021;
+  --motion-flash: #ffdcea;
   --lost: #c4183a;
   --on-lost: #fff3e4;
   --lost-flash: #6d0a1e;
@@ -64,6 +67,9 @@
   --on-loud: #2b1021;
   --loud-flash: #ffd97a;
   --loud-bar: #b8440a;
+  --motion: #f4a3c8;
+  --on-motion: #2b1021;
+  --motion-flash: #ffdcea;
   --lost: #b5122e;
   --on-lost: #fff3e4;
   --lost-flash: #6d0a1e;
@@ -94,6 +100,9 @@
   --on-loud: #080000;
   --loud-flash: #ffa18c;
   --loud-bar: #ffa18c;
+  --motion: #ff8a70;
+  --on-motion: #080000;
+  --motion-flash: #ffb3a2;
   --lost: #ff4a2b;
   --on-lost: #080000;
   --lost-flash: #ff8a70;

@@ -283,6 +283,35 @@ input {
   outline-offset: -3px;
 }
 
+/* MotionMeter: movement against the limit */
+.ob-meter-row {
+  display: grid;
+  gap: var(--space-1);
+}
+.ob-meter {
+  position: relative;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--block-sunk);
+}
+.ob-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink-soft);
+}
+.ob-meter-over i {
+  background: var(--loud-bar);
+}
+.ob-meter b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--ink);
+}
+
 /* Stage */
 .ob-stage {
   position: relative;
@@ -359,6 +388,11 @@ input {
   color: var(--on-loud);
   animation-name: ob-flash-loud;
 }
+.ob-alarm[data-kind='motion'] {
+  background: var(--motion);
+  color: var(--on-motion);
+  animation-name: ob-flash-motion;
+}
 .ob-alarm-top {
   display: flex;
   justify-content: space-between;
@@ -386,6 +420,10 @@ input {
   background: var(--on-loud);
   color: var(--loud);
 }
+.ob-alarm[data-kind='motion'] .ob-alarm-ack {
+  background: var(--on-motion);
+  color: var(--motion);
+}
 .ob-alarm-ack:focus-visible {
   outline-color: currentColor;
   outline-offset: -10px;
@@ -404,6 +442,11 @@ input {
 @keyframes ob-flash-loud {
   50% {
     background: var(--loud-flash);
+  }
+}
+@keyframes ob-flash-motion {
+  50% {
+    background: var(--motion-flash);
   }
 }
 
@@ -749,7 +792,8 @@ input {
   }
   /* No flashing: a still colour inside a heavy frame. */
   .ob-alarm,
-  .ob-alarm[data-kind='loud'] {
+  .ob-alarm[data-kind='loud'],
+  .ob-alarm[data-kind='motion'] {
     animation: none;
     border: 20px solid currentColor;
   }

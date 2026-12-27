@@ -23,6 +23,8 @@ A baby monitor is read by someone half asleep, across a dark room, in one second
 | Loud      | Triangle      | `loud`, `on-loud`   | Laut        | Above the limit                                   |
 | No signal | Hollow square | `lost`, `on-lost`   | Kein Signal | Signal or microphone gone                         |
 
+Movement is an alarm, not a state: a double chevron on `motion` with `on-motion`, and the word „Bewegung“. It appears only in `Alarm`.
+
 Always show shape, word and color together. Never reuse these fills or shapes for anything that is not a state.
 
 ## Color
@@ -79,7 +81,7 @@ The interface is German first and says „du“. Write short main clauses, with 
 
 ## Iconography
 
-There is no icon set. The four state shapes and the two door forms are the only pictograms, and each has one meaning. The mark is in `docs/logo/`.
+There is no icon set. The four state shapes, the double chevron of the motion alarm and the two door forms are the only pictograms, and each has one meaning. The mark is in `docs/logo/`.
 
 ## Screens and flow
 
@@ -105,13 +107,13 @@ One go button, „Verbinden“ or „Starten“, at the bottom edge. „Alarm te
 
 **Parent device**, from top to bottom: `StateBlock`, `Stage`, `SoundStrip`, then these trays:
 
-| Tray           | Holds                                                                               |
-| -------------- | ----------------------------------------------------------------------------------- |
-| Alarm          | Noise alarm on or off, how long it must be loud, seconds without signal, test alarm |
-| Bild           | Sound only, low, medium, high                                                       |
-| Dunkles Zimmer | Brighten the picture, red night light                                               |
-| Anzeige        | Night, day or red theme                                                             |
-| Technik        | Connection values, camera values, the experimental night modes                      |
+| Tray           | Holds                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Alarm          | Noise alarm, motion alarm with its live measurement, seconds without signal, test alarm |
+| Bild           | Sound only, low, medium, high                                                           |
+| Dunkles Zimmer | Brighten the picture, red night light                                                   |
+| Anzeige        | Night, day or red theme                                                                 |
+| Technik        | Connection values, camera values, the experimental night modes                          |
 
 If something fails, `StateBlock` says so and offers the one action that helps. The picture disappears at once.
 
@@ -119,4 +121,16 @@ If something fails, `StateBlock` says so and offers the one action that helps. T
 
 ### Alarm
 
-`Alarm` covers either screen of the parent device until someone turns it off. After a noise alarm the next one waits a minute; the state block says so: „Geräuschalarm pausiert noch 40 Sekunden“.
+`Alarm` covers either screen of the parent device until someone turns it off. It has three kinds:
+
+| Alarm  | Shape          | Fill     | Word        | Sound                  |
+| ------ | -------------- | -------- | ----------- | ---------------------- |
+| Loss   | Hollow square  | `lost`   | Kein Signal | Harsh two-tone siren   |
+| Noise  | Triangle       | `loud`   | Es ist laut | Fast rising chime      |
+| Motion | Double chevron | `motion` | Bewegung    | Two long falling tones |
+
+Loss replaces noise, and noise replaces motion. An alarm that cannot work says so: „Bewegungsalarm nicht aktiv“.
+
+`MotionMeter` shows the movement of the last second against the limit. Above it, the bar takes the color of the loud columns in `SoundStrip`.
+
+After a noise or motion alarm the next one waits a minute; the state block says so: „Geräuschalarm pausiert noch 40 Sekunden“.

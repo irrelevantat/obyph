@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own
+  sound, shape and color. It is off by default and says so when it cannot work without a picture.
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
   time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on

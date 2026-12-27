@@ -192,8 +192,28 @@ export const soundStrip = (options: SoundStripOptions) => {
   }
 }
 
+/** Shares above this fill the whole meter. */
+const METER_MAX = 0.25
+
+/** The movement of the last second against the limit of the alarm. The numbers stand next to it. */
+export const motionMeter = () => {
+  const bar = h('i')
+  const limit = h('b')
+  const element = h('div', { className: 'ob-meter', ariaHidden: 'true' }, bar, limit)
+  // The root spreads the small shares, which matter most.
+  const place = (share: number) => `${Math.sqrt(Math.min(1, share / METER_MAX)) * 100}%`
+  return {
+    element,
+    set: (share: number | null, from: number) => {
+      bar.style.width = place(share ?? 0)
+      limit.style.left = place(from)
+      element.classList.toggle('ob-meter-over', share !== null && share >= from)
+    },
+  }
+}
+
 export interface AlarmOptions {
-  kind: 'loud' | 'lost'
+  kind: 'loud' | 'lost' | 'motion'
   title: string
   hint: string
   since: string

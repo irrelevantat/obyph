@@ -50,6 +50,24 @@ Manual:
 - [ ] White noise or a fan in the room: a usable threshold still exists.
 - [ ] Both alarms can be told apart with closed eyes.
 
+## Motion alarm
+
+Automated: detection logic (noise, light, small regions, frozen pictures, reset), alarm, pause,
+persistence, priority, "Nur Ton" and a frozen picture. The e2e tests use a drawn room, not a real camera.
+
+Manual:
+
+- [ ] iPhone as parent: the measurement under "Alarm" changes when something moves, also with "Bild
+      aufhellen" turned on.
+- [ ] iPhone as baby device in a dark room: no alarm in 1 hour with nobody in the picture, for every
+      sensitivity. Note the highest value.
+- [ ] Note the value for a moving hand, a turning baby and a sleeping baby at 1 m and 2 m.
+- [ ] Turn a lamp, the red night light and each night mode on and off: no alarm.
+- [ ] Switch the camera, change the quality, turn Wi-Fi off and on: no motion alarm.
+- [ ] All three alarms can be told apart with closed eyes.
+- [ ] iPhone as parent for 1 hour with the alarm on: note battery drain and temperature.
+- [ ] Desktop Safari and Firefox as parent: the measurement works, also in a background tab.
+
 ## Iteration 3: video quality
 
 Automated: all presets, reported values, persistence, reconnection, camera switch.

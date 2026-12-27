@@ -48,6 +48,11 @@ After a reload or restart, the app opens where the device was last time, and one
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
+**Alarms:** the app always warns when the signal is lost. Under "Alarm" you can also turn on alarms for
+noise and for motion. Motion is measured on the parent device and needs a picture, so it does not work
+with "Nur Ton". Shadows, fans and pets can trigger it, and a still picture says nothing about how the
+baby is.
+
 **Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
