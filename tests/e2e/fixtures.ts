@@ -92,9 +92,13 @@ export const setLimit = async (page: Page, limit: number): Promise<void> => {
   await expect(line).toHaveAttribute('aria-valuenow', String(limit))
 }
 
-/** Baby and parent, paired and streaming. */
-export const pairedDevices = async (devices: Devices) => {
+/** Baby and parent, paired and streaming. `prepareBaby` runs before the baby page opens. */
+export const pairedDevices = async (
+  devices: Devices,
+  prepareBaby?: (context: BrowserContext) => Promise<void>,
+) => {
   const babyDevice = await devices.device()
+  await prepareBaby?.(babyDevice)
   const parentDevice = await devices.device()
   const baby = await startBaby(devices, babyDevice)
   const link = await pairingLink(baby)

@@ -1,6 +1,6 @@
 import { resumeAudio, unlockAudio } from './audio'
 
-export type AlarmKind = 'loss' | 'noise'
+export type AlarmKind = 'loss' | 'noise' | 'motion'
 
 interface Pattern {
   wave: OscillatorType
@@ -35,6 +35,16 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
     ],
     length: 0.19,
     vibration: [150, 100, 150],
+  },
+  // Two long falling tones, like a doorbell.
+  motion: {
+    wave: 'triangle',
+    tones: [
+      [0, 784],
+      [0.5, 523],
+    ],
+    length: 0.48,
+    vibration: [900],
   },
 }
 

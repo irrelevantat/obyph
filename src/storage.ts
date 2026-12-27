@@ -1,4 +1,4 @@
-import { LOSS_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
+import { LOSS_SECONDS, MOTION_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
 import { isLanguage, type Language } from './i18n'
 import {
   DEFAULT_LIGHT,
@@ -12,6 +12,7 @@ import {
   type ViewSettings,
 } from './media/night/settings'
 import { DEFAULT_QUALITY, isQuality, type Quality } from './media/quality'
+import { isSensitivity, type Sensitivity } from './motion'
 import { isPairing, type Pairing } from './pairing'
 import { isTheme, type Theme } from './theme'
 import { inRange, isBool } from './validate'
@@ -23,6 +24,9 @@ export interface Settings {
   noiseAlarm: boolean
   noiseLevel: number
   noiseSeconds: number
+  motionAlarm: boolean
+  motionSensitivity: Sensitivity
+  motionSeconds: number
   quality: Quality
   night: NightSettings
   view: ViewSettings
@@ -39,6 +43,9 @@ export const DEFAULT_SETTINGS: Settings = {
   noiseAlarm: false,
   noiseLevel: NOISE_LEVEL.default,
   noiseSeconds: NOISE_SECONDS.default,
+  motionAlarm: false,
+  motionSensitivity: 'medium',
+  motionSeconds: MOTION_SECONDS.default,
   quality: DEFAULT_QUALITY,
   night: DEFAULT_NIGHT,
   view: DEFAULT_VIEW,
@@ -59,6 +66,9 @@ const parsers: { [K in keyof Settings]: (value: unknown) => Settings[K] | null }
   noiseAlarm: (value) => (isBool(value) ? value : null),
   noiseLevel: numberIn(NOISE_LEVEL),
   noiseSeconds: numberIn(NOISE_SECONDS),
+  motionAlarm: (value) => (isBool(value) ? value : null),
+  motionSensitivity: (value) => (isSensitivity(value) ? value : null),
+  motionSeconds: numberIn(MOTION_SECONDS),
   quality: (value) => (isQuality(value) ? value : null),
   night: parseNight,
   view: parseView,

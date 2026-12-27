@@ -48,8 +48,20 @@ After a reload or restart, the app opens where the device was last time, and one
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
+**Alarms:** the app always warns when the signal is lost. Under "Alarm" you can also turn on alarms for
+noise and for motion. Motion is measured on the parent device and needs a picture, so it does not work
+with "Nur Ton". Shadows, fans and pets can trigger it, and a still picture says nothing about how the
+baby is.
+
+**A closer look:** enlarge the picture on the parent device with two fingers or a double tap, on a
+computer with Ctrl and the mouse wheel or a double click, or with "Vergrößern" on the picture. Drag it
+to see another part. The alarms do not depend on what is shown.
+
 **Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
+
+**Other windows and tabs:** "Kleines Fenster öffnen" on the picture lets it float above everything
+else, in browsers with picture-in-picture (Chrome, Edge, Safari on a Mac). Keep the page itself open.
 
 The interface is German by default. The start page has a switch to English.
 
@@ -65,6 +77,12 @@ The interface is German by default. The start page has a switch to English.
 
 - **Keep both screens on and the page in the foreground.** iOS suspends the camera, WebRTC and audio
   when the screen locks or you switch apps.
+- **A computer that goes to sleep raises no alarm.** The page can keep the screen on only while it is
+  visible, so turn off automatic sleep before you use other tabs. In Chromium the loss alarm came
+  about one second late at most in a hidden tab. Other browsers are untested.
+- **The small window** is not offered on iPhone and iPad or in Firefox. It shows no alarm of its own,
+  apart from the missing picture, and it is not tinted in the red theme. Firefox has its own floating
+  window, which the app cannot control: after a loss it may keep showing the last picture.
 - **No push notifications.** Alarms only work while the parent page is open.
 - **No TURN means some networks do not work.** With strict NATs, some mobile networks and guest
   Wi-Fis no direct connection is possible. The same home Wi-Fi is the most reliable setup.

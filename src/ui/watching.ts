@@ -45,7 +45,7 @@ export const stateBlock = () => {
 
 export type StageMode = 'live' | 'waiting' | 'stale' | 'audio'
 
-const STAGE_SHAPES: Record<StageMode, State> = {
+export const STAGE_SHAPES: Record<StageMode, State> = {
   live: 'watch',
   waiting: 'wait',
   stale: 'lost',
@@ -54,25 +54,28 @@ const STAGE_SHAPES: Record<StageMode, State> = {
 
 /** The picture. Unless it is live it disappears: a frozen frame must never pass for a live one. */
 export const stage = (...picture: Child[]) => {
-  const caption = h('figcaption', { className: 'ob-stage-caption label' })
+  const content = h('div', { className: 'ob-stage-picture' }, ...picture)
+  const title = h('span')
+  const caption = h('figcaption', { className: 'ob-stage-caption label' }, title)
+  const actions = h('div', { className: 'ob-stage-actions' })
   const cover = h('div', { className: 'ob-stage-off' })
-  const element = h(
-    'figure',
-    { className: 'ob-stage' },
-    h('div', { className: 'ob-stage-picture' }, ...picture),
-    caption,
-    cover,
-  )
+  const element = h('figure', { className: 'ob-stage' }, content, caption, actions, cover)
   let shown = ''
   return {
     element,
+    content,
+    /** What is seen here. More labels can be added behind the first one. */
+    caption,
+    /** For `stageButton`s. They are there as long as the picture is live. */
+    actions,
     set: (mode: StageMode, text: string) => {
       if (shown === mode + text) return
       shown = mode + text
       const live = mode === 'live'
       element.dataset.mode = mode
-      caption.textContent = live ? text : ''
+      title.textContent = live ? text : ''
       caption.hidden = !live
+      actions.hidden = !live
       cover.hidden = live
       cover.replaceChildren(
         ...(live
@@ -82,6 +85,16 @@ export const stage = (...picture: Child[]) => {
     },
   }
 }
+
+export type Stage = ReturnType<typeof stage>
+
+/** A button on the picture. It is as high as any other, but only its label covers the picture. */
+export const stageButton = (label: string, onClick: () => void): HTMLButtonElement =>
+  h(
+    'button',
+    { type: 'button', className: 'label ob-stage-button', onclick: onClick },
+    h('span', {}, label),
+  )
 
 export interface SoundStripOptions {
   label: string
@@ -192,8 +205,28 @@ export const soundStrip = (options: SoundStripOptions) => {
   }
 }
 
+/** Shares above this fill the whole meter. */
+const METER_MAX = 0.25
+
+/** The movement of the last second against the limit of the alarm. The numbers stand next to it. */
+export const motionMeter = () => {
+  const bar = h('i')
+  const limit = h('b')
+  const element = h('div', { className: 'ob-meter', ariaHidden: 'true' }, bar, limit)
+  // The root spreads the small shares, which matter most.
+  const place = (share: number) => `${Math.sqrt(Math.min(1, share / METER_MAX)) * 100}%`
+  return {
+    element,
+    set: (share: number | null, from: number) => {
+      bar.style.width = place(share ?? 0)
+      limit.style.left = place(from)
+      element.classList.toggle('ob-meter-over', share !== null && share >= from)
+    },
+  }
+}
+
 export interface AlarmOptions {
-  kind: 'loud' | 'lost'
+  kind: 'loud' | 'lost' | 'motion'
   title: string
   hint: string
   since: string

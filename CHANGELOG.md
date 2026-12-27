@@ -13,9 +13,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - The alarm limit is set in a chart of the last 30 minutes of loudness, which replaces the level meter.
 - Brightening the picture and the red night light moved from the night lab to "Dunkles Zimmer". The
   brightening is limited to 8×. The other night modes are under "Technik".
+- The label on the picture is at the top left, because its buttons are at the bottom. The comparison
+  under "Technik" is cut in the middle of what is shown, so it also works in an enlarged picture.
 
 ### Added
 
+- Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own
+  sound, shape and color. It is off by default and says so when it cannot work without a picture.
+- The picture can float in a small window above other windows and tabs (picture-in-picture), in
+  desktop browsers and on Android where the browser supports it. Without a signal it shows a card
+  instead of the last picture.
+- The parent's sound starts again when media keys or browser controls pause or mute it.
+- The picture can be enlarged up to 4× and moved on the parent device: with two fingers, a double tap,
+  the mouse, a trackpad, the keyboard or the buttons on the picture.
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
   time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on

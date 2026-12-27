@@ -38,13 +38,17 @@ export const drawing = (className: string, size: number, path: string): SVGSVGEl
 /** Watching, waiting, loud, no signal. */
 export type State = 'watch' | 'wait' | 'loud' | 'lost'
 
-const SHAPES: Record<State, string> = {
+/** Movement is only an alarm, never the state of the monitor. */
+export type Shape = State | 'motion'
+
+export const SHAPES: Record<Shape, string> = {
   watch: 'M24 4a20 20 0 1 0 0 40 20 20 0 1 0 0-40z',
   wait: 'M2 35a22 22 0 0 1 44 0z',
   loud: 'M24 3 47 43H1z',
   lost: 'M4 4h40v40H4zM13 13v22h22V13z',
+  motion: 'M3 5h12l12 19-12 19H3l12-19zM24 5h12l12 19-12 19H24l12-19z',
 }
 
 /** The shape alone has to tell the state. Never use one as decoration. */
-export const shape = (state: State, size: 's' | 'l' | 'xl'): SVGSVGElement =>
+export const shape = (state: Shape, size: 's' | 'l' | 'xl'): SVGSVGElement =>
   drawing(`ob-shape ob-shape-${size}`, 48, SHAPES[state])
