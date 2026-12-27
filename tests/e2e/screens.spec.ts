@@ -38,6 +38,12 @@ for (const [layout, options] of Object.entries(LAYOUTS)) {
       const picture = await parent.locator('.ob-stage').boundingBox()
       const strip = await parent.locator('.ob-strip').boundingBox()
       expect((picture?.y ?? 0) + (picture?.height ?? 0)).toBeLessThan(strip?.y ?? 0)
+      if (layout === 'desktop') {
+        expect((strip?.y ?? 0) + (strip?.height ?? 0)).toBeLessThanOrEqual(900)
+        const column = parent.locator('.ob-watch-picture')
+        const hidden = await column.evaluate((e) => e.scrollHeight - e.clientHeight)
+        expect(hidden, 'sound strip cut off').toBeLessThanOrEqual(0)
+      }
       await setLimit(parent, 20)
       await expect(parent.locator('.ob-state')).toHaveAttribute('data-state', 'loud')
       await check(parent, 'parent-loud')

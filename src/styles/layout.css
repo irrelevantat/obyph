@@ -195,7 +195,7 @@
   /* 4:3 in its column, but never so high that the sound strip leaves the screen. */
   .ob-running .ob-stage {
     aspect-ratio: auto;
-    height: min(44cqi, max(300px, 100dvh - 370px));
+    height: min(44cqi, max(300px, 100dvh - 394px));
   }
 
   /* The scrolling column would cut off a ring outside the block. */
