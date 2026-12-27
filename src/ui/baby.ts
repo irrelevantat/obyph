@@ -2,7 +2,9 @@ import { HEARTBEAT_MS, SLOW_CONNECT_MS } from '../config'
 import { t } from '../i18n'
 import { Capture } from '../media/capture'
 import { LevelMeter } from '../media/level'
+import { DEFAULT_QUALITY, limitSender, PRESETS } from '../media/quality'
 import { createPairing, type Pairing } from '../pairing'
+import type { BabyState } from '../protocol'
 import { PartnerLink } from '../room'
 import { loadPairing, savePairing } from '../storage'
 import { WakeLock } from '../wakelock'
@@ -49,6 +51,12 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
     let pairingVisible = !pairing.pin
     let lastAcquire = 0
     let slowTimer = 0
+    let quality = DEFAULT_QUALITY
+    let applyError = ''
+    let maxBitrate = 0
+    let limited: { sender: RTCRtpSender; quality: string } | null = null
+    let sentState = ''
+    let queue = Promise.resolve()
 
     const capture = new Capture()
     const status = notice('status')
@@ -92,17 +100,78 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
         slowTimer = window.setTimeout(() => problem.set(t.common.slow), SLOW_CONNECT_MS)
     }
 
+    /** Runs changes one after another. Parallel applyConstraints calls cancel each other. */
+    const enqueue = (change: () => Promise<void>) => {
+      queue = queue.then(change).then(
+        () => {
+          applyError = ''
+        },
+        (error: unknown) => {
+          applyError = error instanceof Error ? error.name : 'Error'
+        },
+      )
+      void queue.then(syncState)
+    }
+
+    const readState = (): BabyState => {
+      const { width = 0, height = 0, frameRate = 0 } = capture.videoTrack?.getSettings() ?? {}
+      return {
+        quality,
+        width,
+        height,
+        frameRate: Math.round(frameRate),
+        maxBitrate: quality === 'audio' ? 0 : maxBitrate,
+        error: applyError,
+      }
+    }
+
+    /** Tells the parent device what is in effect, whenever that has changed. */
+    const syncState = () => {
+      if (!link.connected) return
+      const state = readState()
+      const text = JSON.stringify(state)
+      if (text === sentState) return
+      sentState = text
+      link.send({ type: 'state', state })
+    }
+
+    // Every connection has a new sender, which only accepts limits once it is negotiated. Checking
+    // with each heartbeat covers both.
+    const syncEncoder = async (): Promise<void> => {
+      const sender = link.connection
+        ?.getSenders()
+        .find(({ track }) => track !== null && track === capture.videoTrack)
+      if (!sender || (limited?.sender === sender && limited.quality === quality)) return
+      const wanted = quality
+      const preset = PRESETS[wanted]
+      try {
+        await limitSender(sender, preset)
+        limited = { sender, quality: wanted }
+        maxBitrate = preset?.maxBitrate ?? 0
+        syncState()
+      } catch {
+        limited = null
+      }
+    }
+
     const link = new PartnerLink('baby', pairing, {
       onConnected: () => {
         clearTimeout(slowTimer)
         status.set(t.baby.connected)
         status.element.classList.add('ok')
         problem.set(null)
+        sentState = ''
+        syncState()
       },
       onDisconnected: () => {
         if (!disposed) waitForPartner()
       },
-      onMessage: () => undefined,
+      onMessage: (message) => {
+        if (message.type !== 'setQuality') return
+        quality = message.quality
+        enqueue(() => capture.setPreset(PRESETS[message.quality]))
+        void syncEncoder()
+      },
       onPinned: (pinned) => {
         pairing = pinned
         savePairing('baby', pinned)
@@ -138,6 +207,8 @@ export const babyScreen = (root: HTMLElement, goHome: () => void): (() => void) 
     const heartbeat = window.setInterval(() => {
       const mic = capture.micLive && meter?.running === true
       link.send({ type: 'hb', level: meter?.takePeak() ?? 0, mic, camera: capture.cameraLive })
+      void syncEncoder()
+      syncState()
       if (mic && capture.cameraLive) return
       // Calls, Siri or another app can take the camera or microphone away.
       meter?.resume()

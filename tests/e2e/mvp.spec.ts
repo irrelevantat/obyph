@@ -65,7 +65,7 @@ test('a foreign device cannot take the place of an absent parent', async ({ devi
 
   const returning = await devices.open(parentDevice, '/#parent')
   await connect(returning)
-  await expect(returning.getByText('Die Überwachung ist aktiv')).toBeVisible({ timeout: 40_000 })
+  await expect(returning.getByText('Die Überwachung ist aktiv')).toBeVisible({ timeout: 10_000 })
 })
 
 test('a second tab of the paired parent does not steal the stream', async ({ devices }) => {

@@ -33,7 +33,7 @@ devices. No TURN server is configured, so media cannot take a detour.
 - **The link is the key.** Anyone who has it can watch until a device is pinned. Show the QR code
   only to your own device. If in doubt, reset the pairing.
 - A person who holds the link can still disturb the connection attempts of the paired devices
-  (denial of service). They cannot watch. Resetting the pairing locks them out.
+  (denial of service), for example by opening very many connections. They cannot watch. Resetting the pairing locks them out.
 - Someone with access to an unlocked paired device, or malware and browser extensions on it.
 - A compromised GitHub account or npm dependency that changes the app itself. Host your own fork if
   that matters to you.

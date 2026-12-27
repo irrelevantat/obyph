@@ -49,3 +49,14 @@ Manual:
 - [ ] With a threshold between both, the alarm fires for crying and stays quiet for 1 hour of silence.
 - [ ] White noise or a fan in the room: a usable threshold still exists.
 - [ ] Both alarms can be told apart with closed eyes.
+
+## Iteration 3: video quality
+
+Automated: all presets, reported values, persistence, reconnection, camera switch.
+
+Manual:
+
+- [ ] Each preset on the baby iPhone: note the reported resolution and frame rate.
+- [ ] "Nur Ton" and back: the picture returns within a few seconds without touching the baby device.
+- [ ] Compare battery drain and temperature of low, medium and high over 1 hour each.
+- [ ] Parent on mobile data with "low": note the data use per hour.

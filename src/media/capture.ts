@@ -1,10 +1,6 @@
-export type Facing = 'user' | 'environment'
+import { DEFAULT_QUALITY, PRESETS, videoConstraints, type VideoPreset } from './quality'
 
-const VIDEO: MediaTrackConstraints = {
-  width: { ideal: 640 },
-  height: { ideal: 480 },
-  frameRate: { ideal: 15 },
-}
+export type Facing = 'user' | 'environment'
 
 // The browser's voice filters would remove exactly the sounds a baby monitor is for.
 const AUDIO: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false }
@@ -17,6 +13,7 @@ export class Capture {
   /** Always the same object, so the connection can keep a reference across track changes. */
   readonly stream = new MediaStream()
   facing: Facing = 'user'
+  private preset: VideoPreset | null = PRESETS[DEFAULT_QUALITY]
 
   /** Called with every new track. `old` is null for the first one of its kind. */
   onTrack: (track: MediaStreamTrack, old: MediaStreamTrack | null) => void = () => undefined
@@ -44,10 +41,19 @@ export class Capture {
     const needAudio = this.audioTrack?.readyState !== 'live'
     if (!needVideo && !needAudio) return
     const fresh = await navigator.mediaDevices.getUserMedia({
-      video: needVideo && { ...VIDEO, facingMode: this.facing },
+      video: needVideo && { ...this.constraints, facingMode: this.facing },
       audio: needAudio && AUDIO,
     })
     for (const track of fresh.getTracks()) this.swap(track)
+  }
+
+  /** `null` pauses the video track. The camera stays reserved, so it can come back without a tap. */
+  async setPreset(preset: VideoPreset | null): Promise<void> {
+    this.preset = preset
+    const track = this.videoTrack
+    if (!track) return
+    track.enabled = preset !== null
+    if (preset) await track.applyConstraints(this.constraints)
   }
 
   async switchCamera(): Promise<void> {
@@ -71,8 +77,13 @@ export class Capture {
     }
   }
 
+  private get constraints(): MediaTrackConstraints {
+    return this.preset ? videoConstraints(this.preset) : {}
+  }
+
   private swap(track: MediaStreamTrack): void {
     const old = track.kind === 'video' ? this.videoTrack : this.audioTrack
+    if (track.kind === 'video') track.enabled = this.preset !== null
     if (old) this.stream.removeTrack(old)
     this.stream.addTrack(track)
     this.onTrack(track, old ?? null)

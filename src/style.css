@@ -46,7 +46,8 @@ h2 {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -125,7 +126,8 @@ details {
 }
 
 details button,
-details input {
+details input,
+details select {
   background: var(--bg);
 }
 
@@ -165,6 +167,20 @@ summary {
   max-height: 75vh;
   aspect-ratio: 4 / 3;
   object-fit: contain;
+}
+
+.live.off {
+  visibility: hidden;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
 }
 
 /* A frozen last frame must never look like a live picture. */
@@ -207,7 +223,8 @@ summary {
   margin: 1rem 0;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem;

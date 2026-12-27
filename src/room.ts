@@ -33,6 +33,7 @@ export class PartnerLink {
   private stream: MediaStream | null = null
   private timer = 0
   private joinedAt = 0
+  private seatLimit = false
 
   constructor(
     private readonly role: Role,
@@ -75,17 +76,26 @@ export class PartnerLink {
 
   private join(): void {
     this.joinedAt = Date.now()
+    this.seatLimit = !this.pairing.pin
     const { roomId, key } = this.pairing
     const room = joinRoom(
-      { appId: APP_ID, password: key, maxUsers: 2, relayConfig: { warnOnRelayFailure: false } },
+      {
+        appId: APP_ID,
+        password: key,
+        relayConfig: { warnOnRelayFailure: false },
+        // Once pinned, the pin decides who may talk to us. A seat limit would then only help
+        // someone who has the link to keep the real partner out.
+        ...(this.seatLimit && { maxUsers: 2 }),
+      },
       roomId,
     )
     this.room = room
     this.ctl = room.makeAction<WireMessage>('ctl')
     this.ctl.onMessage((data, { peerId, userId }) => this.receive(data, peerId, userId))
     room.onPeerJoin(({ peerId, userId }) => {
-      if (isForeign(this.pairing, userId)) this.evict(peerId)
-      else this.greet(peerId, false)
+      // Foreign peers are ignored, not disconnected. They would reconnect at once, and that churn
+      // measurably delays the real partner.
+      if (!isForeign(this.pairing, userId)) this.greet(peerId, false)
     })
     room.onPeerLeave(({ peerId }) => this.drop(peerId))
     room.onPeerStream((stream, { peerId, userId }) => {
@@ -120,9 +130,13 @@ export class PartnerLink {
     }
     // Relay sockets can die silently, for example while iOS had the page suspended.
     if (Date.now() - this.joinedAt > REJOIN_MS) {
-      this.leave()
-      this.join()
+      this.rejoin()
     }
+  }
+
+  private rejoin(): void {
+    this.leave()
+    this.join()
   }
 
   private receive(data: unknown, peerId: string, userId: string): void {
@@ -135,8 +149,8 @@ export class PartnerLink {
 
   private meet(peerId: string, userId: string, hello: Extract<Message, { type: 'hello' }>): void {
     if (hello.role === this.role) {
-      // Two devices with the same role would otherwise fill the room and block the real partner.
-      if (peerId !== this.partner) this.evict(peerId)
+      // Two devices with the same role would fill a room with a seat limit and block the partner.
+      if (this.seatLimit && peerId !== this.partner) this.connectionOf(peerId)?.close()
       return
     }
     // One partner at a time. A newcomer takes over only if the old connection is broken, for
@@ -144,6 +158,8 @@ export class PartnerLink {
     if (this.partner && peerId !== this.partner) {
       if (this.connection?.connectionState === 'connected') return
       this.drop(this.partner)
+      // Dropping can rebuild the room. The newcomer then greets again there.
+      if (!this.connectionOf(peerId)) return
     }
     const isNew = this.partner === null
     if (!isNew && hello.seen) return
@@ -176,11 +192,8 @@ export class PartnerLink {
     this.partner = null
     this.joinedAt = Date.now()
     this.handlers.onDisconnected()
-  }
-
-  /** Closing the connection frees the second seat in the room for the real partner. */
-  private evict(peerId: string): void {
-    this.connectionOf(peerId)?.close()
+    // The first connection was made with a seat limit, which must not outlive the pinning.
+    if (this.seatLimit) this.rejoin()
   }
 
   private connectionOf(peerId: string): RTCPeerConnection | null {

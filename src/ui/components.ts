@@ -84,5 +84,21 @@ export const toggle = (
   return h('label', { className: 'toggle' }, input, label)
 }
 
+export const select = <T extends string>(
+  label: string,
+  options: Record<T, string>,
+  value: T,
+  onChange: (value: T) => void,
+): HTMLElement => {
+  const input = h(
+    'select',
+    {},
+    ...Object.entries<string>(options).map(([key, text]) => h('option', { value: key }, text)),
+  )
+  input.value = value
+  input.onchange = () => onChange(input.value as T)
+  return h('label', { className: 'field' }, label, input)
+}
+
 export const disclosure = (summary: string, ...children: Child[]): HTMLDetailsElement =>
   h('details', {}, h('summary', {}, summary), ...children)

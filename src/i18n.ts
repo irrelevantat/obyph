@@ -100,6 +100,19 @@ const de = {
     video: 'Live-Bild vom Babygerät',
     settings: 'Alarm bei Verbindungsverlust',
     lossSeconds: (seconds: number) => `Alarm nach ${seconds} Sekunden ohne Signal`,
+    qualitySettings: 'Bildqualität',
+    quality: 'Qualität',
+    qualities: {
+      audio: 'Nur Ton',
+      low: 'Niedrig (320×240, 10 Bilder/s)',
+      medium: 'Mittel (640×480, 15 Bilder/s)',
+      high: 'Hoch (1280×720, 24 Bilder/s)',
+    },
+    audioOnly: 'Nur Ton: Das Bild ist ausgeschaltet.',
+    applied: (width: number, height: number, frameRate: number, kbps: number) =>
+      `Babygerät sendet: ${width}×${height}, ${frameRate} Bilder/s${kbps ? `, max. ${kbps} kbit/s` : ''}`,
+    applyError: (error: string) =>
+      `Das Babygerät konnte die Einstellung nicht übernehmen (${error}).`,
     noiseSettings: 'Geräuschalarm',
     noiseAlarm: 'Alarm bei Geräuschen',
     noiseLevel: (level: number) => `Ab Lautstärke ${level}`,

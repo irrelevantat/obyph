@@ -14,7 +14,17 @@ import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } f
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
 import { AlarmOverlay } from './alarm-overlay'
-import { button, disclosure, h, levelMeter, noop, notice, slider, toggle } from './components'
+import {
+  button,
+  disclosure,
+  h,
+  levelMeter,
+  noop,
+  notice,
+  select,
+  slider,
+  toggle,
+} from './components'
 
 const CHECK_MS = 250
 
@@ -97,6 +107,13 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       // Playing a silent stream inside the tap allows this element to play sound later on.
       srcObject: context.createMediaStreamDestination().stream,
     })
+    const placeholder = h('p', { className: 'placeholder', hidden: true }, t.parent.audioOnly)
+    const applied = notice('muted')
+    const showQuality = () => {
+      const audioOnly = settings.quality === 'audio'
+      placeholder.hidden = !audioOnly
+      video.classList.toggle('off', audioOnly)
+    }
     const enableSound = button(t.parent.enableSound, () => play(), 'primary')
     enableSound.hidden = true
     const play = () => {
@@ -141,13 +158,20 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     }
 
     const link = new PartnerLink('parent', pairing, {
-      onConnected: () => undefined,
+      onConnected: () => link.send({ type: 'setQuality', quality: settings.quality }),
       onDisconnected: () => {
         if (disposed) return
         if (watchdog.trip()) raiseLoss()
         else showConnecting(t.parent.lost)
       },
       onMessage: (message) => {
+        if (message.type === 'state') {
+          const { width, height, frameRate, maxBitrate, error } = message.state
+          const kbps = Math.round(maxBitrate / 1000)
+          if (error) applied.set(t.parent.applyError(error))
+          else if (message.state.quality === 'audio') applied.set(t.parent.audioOnly)
+          else applied.set(t.parent.applied(width, height, frameRate, kbps))
+        }
         if (message.type !== 'hb') return
         level.set(message.level)
         micOk = message.mic
@@ -187,9 +211,18 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       problem.element,
       wakeNotice.element,
       identityNotice.element,
-      h('div', { className: 'stage' }, video),
+      h('div', { className: 'stage' }, video, placeholder),
       enableSound,
       level.element,
+      disclosure(
+        t.parent.qualitySettings,
+        select(t.parent.quality, t.parent.qualities, settings.quality, (quality) => {
+          change({ quality })
+          showQuality()
+          link.send({ type: 'setQuality', quality })
+        }),
+        applied.element,
+      ),
       disclosure(
         t.parent.noiseSettings,
         toggle(t.parent.noiseAlarm, settings.noiseAlarm, (noiseAlarm) => change({ noiseAlarm })),
@@ -231,6 +264,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       h('p', { className: 'hint' }, t.common.foreground),
       alarm.element,
     )
+    showQuality()
     play()
     showConnecting(t.parent.connecting)
     link.start()

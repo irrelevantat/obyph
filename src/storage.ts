@@ -1,4 +1,5 @@
 import { LOSS_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
+import { DEFAULT_QUALITY, isQuality, type Quality } from './media/quality'
 import { isPairing, type Pairing } from './pairing'
 
 export type Role = 'baby' | 'parent'
@@ -8,6 +9,7 @@ export interface Settings {
   noiseAlarm: boolean
   noiseLevel: number
   noiseSeconds: number
+  quality: Quality
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   noiseAlarm: false,
   noiseLevel: NOISE_LEVEL.default,
   noiseSeconds: NOISE_SECONDS.default,
+  quality: DEFAULT_QUALITY,
 }
 
 const PREFIX = 'obyph.v1.'
@@ -59,7 +62,9 @@ export const loadSettings = (): Settings => {
     ([key, value]) =>
       key in DEFAULT_SETTINGS && typeof value === typeof DEFAULT_SETTINGS[key as keyof Settings],
   )
-  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(known) }
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...Object.fromEntries(known) }
+  if (!isQuality(settings.quality)) settings.quality = DEFAULT_QUALITY
+  return settings
 }
 
 export const saveSettings = (change: Partial<Settings>): void =>
