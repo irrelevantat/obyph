@@ -50,14 +50,21 @@ const de = {
     babyHint: 'Filmt und hört zu.',
     parentHint: 'Zeigt das Bild und schlägt Alarm.',
     paired: 'Gekoppelt',
-    unpaired: 'Nicht gekoppelt',
+    connections: (count: number) => (count === 1 ? '1 Verbindung' : `${count} Verbindungen`),
     manage: 'Kopplung und Hinweis',
     manageValue: (paired: boolean) =>
       `${paired ? 'Gekoppelt' : 'Nicht gekoppelt'}. Kein geprüftes Sicherheitsprodukt.`,
     resetHint:
-      'Löscht die Kopplung auf diesem Gerät. Der alte Link gilt nicht mehr, sobald du auch das Gerät beim Baby zurücksetzt. Danach koppelst du beide Geräte neu.',
+      'Löscht die Kopplung und alle Verbindungen auf diesem Gerät. Ein alter Link gilt nicht mehr, sobald du auch das Gerät beim Baby zurücksetzt. Danach koppelst du die Geräte neu.',
     reset: 'Kopplung löschen',
-    resetDone: 'Kopplung gelöscht. Koppel die Geräte jetzt neu.',
+    resetDone: (connections: number) =>
+      `${
+        connections === 0
+          ? 'Kopplung gelöscht.'
+          : connections === 1
+            ? 'Kopplung und 1 Verbindung gelöscht.'
+            : `Kopplung und alle ${connections} Verbindungen gelöscht.`
+      } Koppel die Geräte jetzt neu.`,
     disclaimer: 'Experimentelles Projekt, kein geprüftes Medizin- oder Sicherheitsprodukt.',
   },
 
@@ -138,6 +145,27 @@ const de = {
       'Kamera und Mikrofon brauchen eine sichere Verbindung. Öffne die Seite mit https.',
     default: 'Kamera oder Mikrofon ist nicht gestartet. Versuch es noch einmal.',
   } as Record<string, string> & { default: string },
+
+  connections: {
+    pair: 'Neues Babygerät koppeln',
+    newOne: 'Neues Babygerät',
+    never: 'Noch nicht verbunden',
+    unnamed: 'Babygerät',
+    since: (day: string) => `Babygerät vom ${day}`,
+    today: (time: string) => `Zuletzt verbunden heute um ${time} Uhr`,
+    yesterday: (time: string) => `Zuletzt verbunden gestern um ${time} Uhr`,
+    before: (day: string, time: string) => `Zuletzt verbunden am ${day} um ${time} Uhr`,
+    earlier: 'Früher verbunden',
+    edit: 'Bearbeiten',
+    editTitle: 'Verbindung bearbeiten',
+    editText:
+      'Der Name hilft dir, mehrere Babygeräte zu unterscheiden. Er bleibt auf diesem Gerät.',
+    name: 'Name',
+    save: 'Speichern',
+    remove: 'Verbindung entfernen',
+    removeNew: 'Entfernen',
+    deleted: 'Wurde die Kopplung am Babygerät gelöscht, scanne dort den neuen QR-Code.',
+  },
 
   parent: {
     linkTitle: 'Noch nicht gekoppelt',
@@ -425,13 +453,20 @@ const en: typeof de = {
     babyHint: 'Films and listens.',
     parentHint: 'Shows the picture and raises the alarm.',
     paired: 'Paired',
-    unpaired: 'Not paired',
+    connections: (count) => (count === 1 ? '1 connection' : `${count} connections`),
     manage: 'Pairing and safety note',
     manageValue: (paired) => `${paired ? 'Paired' : 'Not paired'}. Not a certified safety device.`,
     resetHint:
-      'Deletes the pairing on this device. The old link stops working once you also reset the device with the baby. After that you pair both devices again.',
+      'Deletes the pairing and all connections on this device. An old link stops working once you reset the device with the baby too. Then pair the devices again.',
     reset: 'Delete pairing',
-    resetDone: 'Pairing deleted. Pair the devices again now.',
+    resetDone: (connections) =>
+      `${
+        connections === 0
+          ? 'Pairing deleted.'
+          : connections === 1
+            ? 'Pairing and 1 connection deleted.'
+            : `Pairing and all ${connections} connections deleted.`
+      } Pair the devices again now.`,
     disclaimer: 'Experimental project, not a certified medical or safety device.',
   },
 
@@ -504,6 +539,26 @@ const en: typeof de = {
       'This camera does not support the requested setting. Choose another picture on the parent device.',
     SecurityError: 'Camera and microphone need a secure connection. Open the page with https.',
     default: 'The camera or microphone did not start. Try again.',
+  },
+
+  connections: {
+    pair: 'Pair a new baby device',
+    newOne: 'New baby device',
+    never: 'Not connected yet',
+    unnamed: 'Baby device',
+    since: (day) => `Baby device from ${day}`,
+    today: (time) => `Last connected today at ${time}`,
+    yesterday: (time) => `Last connected yesterday at ${time}`,
+    before: (day, time) => `Last connected on ${day} at ${time}`,
+    earlier: 'Connected earlier',
+    edit: 'Edit',
+    editTitle: 'Edit connection',
+    editText: 'The name helps you tell several baby devices apart. It stays on this device.',
+    name: 'Name',
+    save: 'Save',
+    remove: 'Remove connection',
+    removeNew: 'Remove',
+    deleted: 'If the pairing was deleted on the baby device, scan its new QR code.',
   },
 
   parent: {

@@ -2,8 +2,15 @@ import './styles/tokens.css'
 import './styles/components.css'
 import './styles/layout.css'
 import { setLanguage, type Language } from './i18n'
-import { mergePairing, parseLink } from './pairing'
-import { loadPairing, loadSettings, savePairing, saveSettings, type Role } from './storage'
+import { parseLink } from './pairing'
+import {
+  loadConnections,
+  loadPairing,
+  loadSettings,
+  saveNewLink,
+  saveSettings,
+  type Role,
+} from './storage'
 import { babyScreen } from './ui/baby'
 import { noop } from './ui/dom'
 import { homeScreen } from './ui/home'
@@ -31,14 +38,15 @@ const changeLanguage = (language: Language): void => {
 const consumePairingLink = (): void => {
   const pairing = parseLink(location.hash)
   if (!pairing) return
-  savePairing('parent', mergePairing(loadPairing('parent'), pairing))
+  saveNewLink(pairing)
   history.replaceState(null, '', `${location.pathname}${location.search}#parent`)
 }
 
 /** Once paired, a device keeps its place, so the app opens with the start button. */
 const returnToPlace = (): void => {
   const { place } = loadSettings()
-  if (location.hash === '' && place && loadPairing(place)?.pin) {
+  const paired = place === 'parent' ? loadConnections().length > 0 : loadPairing('baby')?.pin
+  if (location.hash === '' && place && paired) {
     history.replaceState(null, '', `#${place}`)
   }
 }

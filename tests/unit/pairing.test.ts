@@ -1,12 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import {
-  buildLink,
-  createPairing,
-  isForeign,
-  isPairing,
-  mergePairing,
-  parseLink,
-} from '../../src/pairing'
+import { buildLink, createPairing, isForeign, isPairing, parseLink } from '../../src/pairing'
 
 describe('pairing', () => {
   test('creates unique secrets of the required length', () => {
@@ -34,15 +27,6 @@ describe('pairing', () => {
     `#pair=v1.${'a'.repeat(22)}.${'b'.repeat(33)}`,
     `#pair=v1.${'a'.repeat(21)}<.${'b'.repeat(32)}`,
   ])('rejects %j', (text) => expect(parseLink(text)).toBeNull())
-
-  test('the same link keeps the pin, a new link drops it', () => {
-    const pinned = { ...createPairing(), pin: 'user' }
-    const { roomId, key } = pinned
-    expect(mergePairing(pinned, { roomId, key })).toBe(pinned)
-    const next = createPairing()
-    expect(mergePairing(pinned, next)).toBe(next)
-    expect(mergePairing(null, next)).toBe(next)
-  })
 
   test('only a different user is foreign, and only after pinning', () => {
     const pairing = createPairing()

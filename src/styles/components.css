@@ -773,6 +773,25 @@ input {
   }
 }
 
+/* ConnectionList */
+.ob-connections {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-connection {
+  display: grid;
+  gap: var(--space-3);
+}
+.ob-connection-text {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.ob-connection .ob-actions {
+  align-items: center;
+}
+
 /* SleepScreen */
 .ob-sleep {
   position: fixed;

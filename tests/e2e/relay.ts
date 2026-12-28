@@ -2,6 +2,7 @@ import type { BrowserContext, WebSocketRoute } from '@playwright/test'
 
 interface NostrEvent {
   id: string
+  kind: number
   tags: string[][]
 }
 
@@ -11,9 +12,12 @@ const topicOf = (event: NostrEvent): string | undefined =>
 /**
  * A minimal in-memory Nostr relay. It answers every `wss:` connection of the attached contexts, so
  * the tests need no internet. It covers only what Trystero uses.
+ *
+ * Trystero sends ephemeral events, and relays do not store those (NIP-01). An old offer that comes
+ * again blocks a device that returns to the room for about 20 seconds.
  */
 export class FakeRelay {
-  private readonly events: NostrEvent[] = []
+  private readonly seen = new Set<string>()
   private readonly subscriptions = new Map<WebSocketRoute, Map<string, string[]>>()
   private online = true
 
@@ -36,15 +40,16 @@ export class FakeRelay {
     const [type, first, filter] = JSON.parse(data)
     if (type === 'REQ') {
       topics.set(first, filter['#x'])
-      for (const event of this.events) this.deliver(socket, first, filter['#x'], event)
       socket.send(JSON.stringify(['EOSE', first]))
     } else if (type === 'CLOSE') {
       topics.delete(first)
     } else if (type === 'EVENT') {
       socket.send(JSON.stringify(['OK', first.id, true, '']))
       // Every page talks to five "relays", which are all this one.
-      if (this.events.some(({ id }) => id === first.id)) return
-      this.events.push(first)
+      if (first.kind < 20_000 || first.kind > 29_999)
+        throw new Error('Stored events are not covered.')
+      if (this.seen.has(first.id)) return
+      this.seen.add(first.id)
       for (const [target, subscribed] of this.subscriptions) {
         for (const [id, wanted] of subscribed) this.deliver(target, id, wanted, first)
       }

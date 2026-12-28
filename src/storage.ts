@@ -1,4 +1,12 @@
 import { LOSS_SECONDS, MOTION_LEVEL, MOTION_SECONDS, NOISE_LEVEL, NOISE_SECONDS } from './config'
+import {
+  addConnection,
+  isSameLink,
+  parseConnections,
+  removeConnection,
+  updateConnection,
+  type Connection,
+} from './connections'
 import { isLanguage, type Language } from './i18n'
 import {
   DEFAULT_LIGHT,
@@ -88,11 +96,21 @@ const read = (key: string): unknown => {
   }
 }
 
-const write = (key: string, value: unknown): void => {
+/** Storage can be full or blocked. The session keeps working then, it just is not remembered. */
+const write = (key: string, value: unknown): boolean => {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    return true
   } catch {
-    // Storage can be full or blocked. The session keeps working, it just is not remembered.
+    return false
+  }
+}
+
+const remove = (key: string): void => {
+  try {
+    localStorage.removeItem(PREFIX + key)
+  } catch {
+    // Nothing stored if storage is blocked.
   }
 }
 
@@ -102,14 +120,61 @@ export const loadPairing = (role: Role): Pairing | null => {
   return isPairing(value) ? value : null
 }
 
-export const savePairing = (role: Role, pairing: Pairing): void => write(`${role}.pairing`, pairing)
+export const savePairing = (role: Role, pairing: Pairing): void => {
+  write(`${role}.pairing`, pairing)
+}
 
-export const clearPairing = (role: Role): void => {
-  try {
-    localStorage.removeItem(`${PREFIX}${role}.pairing`)
-  } catch {
-    // Nothing stored if storage is blocked.
-  }
+export const clearPairing = (role: Role): void => remove(`${role}.pairing`)
+
+const CONNECTIONS = 'parent.connections'
+
+/** The baby devices this parent device was connected to, latest first. */
+export const loadConnections = (): Connection[] => {
+  const list = parseConnections(read(CONNECTIONS))
+  const old = loadPairing('parent')
+  if (!old?.pin) return list
+  // Version 1 kept a single pairing in the slot that now holds a new link until its first connection.
+  const moved = addConnection(list, old, null)
+  if (write(CONNECTIONS, moved)) clearPairing('parent')
+  return moved
+}
+
+/** A link that was opened, but has never connected. */
+export const loadNewLink = (): Pairing | null => {
+  loadConnections()
+  const link = loadPairing('parent')
+  return link?.pin === undefined ? link : null
+}
+
+/** Opening a known link again adds nothing. */
+export const saveNewLink = (pairing: Pairing): void => {
+  if (!loadConnections().some((entry) => isSameLink(entry, pairing))) savePairing('parent', pairing)
+}
+
+/** Call it with the pin of the first successful connection. */
+export const rememberConnection = (pairing: Pairing): void => {
+  const list = addConnection(loadConnections(), pairing, Date.now())
+  const link = loadPairing('parent')
+  if (write(CONNECTIONS, list) && link && isSameLink(link, pairing)) clearPairing('parent')
+}
+
+export const changeConnection = (
+  pairing: Pairing,
+  change: Partial<Pick<Connection, 'name' | 'lastAt'>>,
+): void => {
+  write(CONNECTIONS, updateConnection(loadConnections(), pairing, change))
+}
+
+/** Also for a new link. */
+export const forgetConnection = (pairing: Pairing): void => {
+  write(CONNECTIONS, removeConnection(loadConnections(), pairing))
+  const link = loadPairing('parent')
+  if (link && isSameLink(link, pairing)) clearPairing('parent')
+}
+
+export const forgetAllConnections = (): void => {
+  clearPairing('parent')
+  remove(CONNECTIONS)
 }
 
 /** Version 1 had three steps in place of the limit. */
@@ -131,5 +196,6 @@ export const parseSettings = (data: unknown): Settings => {
 
 export const loadSettings = (): Settings => parseSettings(read('settings'))
 
-export const saveSettings = (change: Partial<Settings>): void =>
+export const saveSettings = (change: Partial<Settings>): void => {
   write('settings', { ...loadSettings(), ...change })
+}

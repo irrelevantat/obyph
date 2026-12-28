@@ -54,8 +54,12 @@ export const pairingLink = (page: Page): Promise<string> =>
     return `/#pair=v1.${roomId}.${key}`
   })
 
+/** Connects to the baby device at the top of the list. */
 export const connect = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Verbinden', exact: true }).click()
+  await page
+    .getByRole('button', { name: /^Verbinden: / })
+    .first()
+    .click()
 }
 
 export const expectLive = async (page: Page): Promise<void> => {

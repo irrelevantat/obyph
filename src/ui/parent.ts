@@ -9,23 +9,35 @@ import {
   SLOW_CONNECT_MS,
 } from '../config'
 import { PeakHistory } from '../history'
+import { MAX_NAME, type Connection } from '../connections'
 import { t } from '../i18n'
 import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
 import { LastSeen } from '../last-seen'
 import { FilteredView } from '../media/night/view'
 import type { Quality } from '../media/quality'
 import { NoiseDetector } from '../noise'
-import { mergePairing, parseLink, type Pairing } from '../pairing'
+import { parseLink, type Pairing } from '../pairing'
 import { FRAMES_MS, PictureClock } from '../picture'
 import type { BabyState } from '../protocol'
 import { PartnerLink } from '../room'
 import { decodedFrames, StatsReader, type LinkQuality } from '../stats'
-import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
+import {
+  changeConnection,
+  forgetConnection,
+  loadConnections,
+  loadNewLink,
+  loadSettings,
+  rememberConnection,
+  saveNewLink,
+  saveSettings,
+  type Settings,
+} from '../storage'
 import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
 import { AlarmOverlay } from './alarm-overlay'
 import { button, choice, field, note, notice, slider, toggle, tray } from './components'
+import { connectionList, nameOf } from './connection-list'
 import { darkRoom, limitBrightening } from './dark-room'
 import { h, noop } from './dom'
 import { floatingPicture, keepPlaying } from './floating'
@@ -40,6 +52,8 @@ import { lastSeen, liveTag, stage, type Fact, type LiveView } from './watching'
 import { zoomable } from './zoom'
 
 const CHECK_MS = 250
+/** How often the time of a running connection is stored. */
+const TOUCH_MS = 60_000
 
 const QUALITIES: readonly Quality[] = ['audio', 'low', 'medium', 'high']
 
@@ -49,56 +63,107 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
   const showStart = () => {
     endSession()
     endSession = noop
-    const pairing = loadPairing('parent')
-    if (pairing) showReady(pairing)
-    else showLinkForm()
+    const newLink = loadNewLink()
+    const connections = loadConnections()
+    if (newLink || connections.length > 0) showReady(newLink, connections)
+    else showLinkForm(null)
   }
 
-  const showReady = (pairing: Pairing) => {
+  const showReady = (newLink: Pairing | null, connections: readonly Connection[]) => {
     const alarmSlot = h('div')
     const alarm = new AlarmOverlay({
       full: true,
       show: (view) => alarmSlot.replaceChildren(...(view ? [view.element] : [])),
     })
     endSession = () => alarm.close()
-    const start = () => {
-      endSession()
-      endSession = startSession(pairing)
-    }
     root.replaceChildren(
-      readyScreen(
-        {
-          place: 'parent',
-          title: t.parent.readyTitle,
-          text: t.parent.ready,
-          goHome,
-          actions: [
-            button({
-              label: t.parent.testAlarm,
-              wide: true,
-              onClick: () => {
-                useLoudPlayback()
-                alarm.open('test')
-              },
-            }),
-            button({ label: t.parent.connect, kind: 'go', wide: true, onClick: start }),
-          ],
-        },
-        notice('plain', t.common.foreground).element,
-      ),
+      readyScreen({
+        place: 'parent',
+        title: t.parent.readyTitle,
+        text: t.parent.ready,
+        goHome,
+        list: connectionList({
+          newLink,
+          connections,
+          onConnect: (pairing) => {
+            endSession()
+            endSession = startSession(pairing)
+          },
+          onEdit: showEditForm,
+          onRemove: (pairing) => {
+            forgetConnection(pairing)
+            showStart()
+          },
+        }),
+        actions: [
+          notice('plain', t.common.foreground).element,
+          button({
+            label: t.connections.pair,
+            wide: true,
+            onClick: () => showLinkForm(t.connections.pair),
+          }),
+          button({
+            label: t.parent.testAlarm,
+            wide: true,
+            onClick: () => {
+              useLoudPlayback()
+              alarm.open('test')
+            },
+          }),
+        ],
+      }),
       alarmSlot,
     )
   }
 
+  const showEditForm = (connection: Connection) => {
+    const save = () => {
+      changeConnection(connection, { name: name.input.value })
+      showStart()
+    }
+    const name = field({
+      label: t.connections.name,
+      type: 'text',
+      placeholder: nameOf({ ...connection, name: null }),
+      onEnter: save,
+    })
+    name.input.value = connection.name ?? ''
+    name.input.maxLength = MAX_NAME
+    root.replaceChildren(
+      readyScreen(
+        {
+          place: 'parent',
+          title: t.connections.editTitle,
+          text: t.connections.editText,
+          goHome: showStart,
+          actions: [
+            button({
+              label: t.connections.remove,
+              kind: 'danger',
+              wide: true,
+              onClick: () => {
+                forgetConnection(connection)
+                showStart()
+              },
+            }),
+            button({ label: t.connections.save, kind: 'go', wide: true, onClick: save }),
+          ],
+        },
+        name.element,
+      ),
+    )
+  }
+
   // Needed for Home Screen apps on iOS: links always open in Safari, which has separate storage.
-  const showLinkForm = () => {
+  /** `title` is set if there are other connections to go back to. */
+  const showLinkForm = (title: string | null) => {
     const save = () => {
       const pairing = parseLink(link.input.value)
       if (!pairing) {
         link.setError(t.parent.linkInvalid)
         return
       }
-      savePairing('parent', mergePairing(loadPairing('parent'), pairing))
+      saveNewLink(pairing)
       showStart()
     }
     const link = field({
@@ -111,9 +176,9 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       readyScreen(
         {
           place: 'parent',
-          title: t.parent.linkTitle,
+          title: title ?? t.parent.linkTitle,
           text: t.parent.needLink,
-          goHome,
+          goHome: title ? showStart : goHome,
           actions: [button({ label: t.parent.linkSave, kind: 'go', wide: true, onClick: save })],
         },
         link.element,
@@ -323,6 +388,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
                 cameraFails ? t.parent.noCamera : null,
                 linkProblem,
                 slow ? t.common.slow : null,
+                slow ? t.connections.deleted : null,
               ]
             : [],
         // During an alarm there is only one button.
@@ -399,9 +465,17 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       alarm.markRecovered()
     }
 
+    /** A connection that was removed on another page does not come back. */
+    let touchedAt = 0
+    const touch = () => {
+      touchedAt = performance.now()
+      changeConnection(pairing, { lastAt: Date.now() })
+    }
+
     const link = new PartnerLink('parent', pairing, {
       onConnected: () => {
         connectedAt = performance.now()
+        touch()
         link.send({ type: 'setQuality', quality: settings.quality })
         link.send({ type: 'setNight', night: settings.night })
         link.send({ type: 'setLight', light: settings.light })
@@ -450,7 +524,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         video.srcObject = stream
         play()
       },
-      onPinned: (pinned) => savePairing('parent', pinned),
+      onPinned: rememberConnection,
       onTemporaryIdentity: () => identityNotice.set(t.common.noIdentity),
       onError: (code) => {
         if (!link.connected) linkProblem = t.linkErrors[code] ?? linkProblem
@@ -586,6 +660,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       if (watchdog.expired(performance.now())) raiseLoss()
       else showState()
       showAlarmValue()
+      if (link.connected && performance.now() - touchedAt > TOUCH_MS) touch()
     }, CHECK_MS)
 
     let ticks = 0

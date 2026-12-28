@@ -9,13 +9,15 @@ export interface ReadyOptions {
   title: string
   text: string
   goHome: () => void
-  /** Ends with the go button. */
+  /** Blocks above the buttons. */
+  list?: HTMLElement
+  /** Ends with the go button, unless the list has it. */
   actions: Child[]
 }
 
 /** The moment before something starts: one title, what matters now, and one step forward. */
 export const readyScreen = (options: ReadyOptions, ...content: Child[]): HTMLElement => {
-  const { place, title, text, goHome, actions } = options
+  const { place, title, text, goHome, list, actions } = options
   useDeviceTheme()
   return h(
     'div',
@@ -28,6 +30,11 @@ export const readyScreen = (options: ReadyOptions, ...content: Child[]): HTMLEle
       h('p', { className: 'body' }, text),
       ...content,
     ),
-    h('div', { className: 'ob-pad ob-actions-pad ob-buttons ob-bottom' }, ...actions),
+    list && h('div', { className: 'ob-pile ob-bottom' }, list),
+    h(
+      'div',
+      { className: `ob-pad ob-actions-pad ob-buttons${list ? '' : ' ob-bottom'}` },
+      ...actions,
+    ),
   )
 }

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  connect,
   expect,
   expectLive,
   openSettings,
@@ -179,7 +180,7 @@ test('a refused window is explained, and a missing API leaves no button', async 
     Object.defineProperty(document, 'pictureInPictureEnabled', { value: undefined }),
   )
   await parent.reload()
-  await parent.getByRole('button', { name: 'Verbinden', exact: true }).click()
+  await connect(parent)
   await expectLive(parent)
   await openTray(parent, 'Bild')
   await expect(parent.getByRole('radio', { name: 'Niedrig' })).toBeVisible()

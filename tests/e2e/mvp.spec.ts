@@ -144,7 +144,7 @@ test('the first tap on the baby door leads straight to the code, later starts to
   const again = await devices.open(parentDevice, '/')
   await expect(again.getByRole('heading', { name: 'Bereit zum Verbinden' })).toBeVisible()
   await again.getByRole('button', { name: 'Zurück' }).click()
-  await expect(again.getByRole('button', { name: /Bei dir.*Gekoppelt/ })).toBeVisible()
+  await expect(again.getByRole('button', { name: /Bei dir.*1 Verbindung/ })).toBeVisible()
   await baby.goto('/')
   await expect(baby.getByRole('heading', { name: 'Bereit zum Starten' })).toBeVisible()
 })

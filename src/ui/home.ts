@@ -1,11 +1,21 @@
 import { t, type Language } from '../i18n'
 import { createPairing } from '../pairing'
-import { clearPairing, loadPairing, savePairing, type Role } from '../storage'
+import {
+  forgetAllConnections,
+  loadConnections,
+  loadPairing,
+  savePairing,
+  type Role,
+} from '../storage'
 import { button, linkButton, note, notice, roleDoor, screenName, topBar, tray } from './components'
 import { h, noop } from './dom'
 import { useDeviceTheme } from './theme'
 
-const isPaired = (role: Role): boolean => loadPairing(role)?.pin !== undefined
+const statusOf = (role: Role): string => {
+  if (role === 'baby') return loadPairing('baby')?.pin === undefined ? '' : t.home.paired
+  const { length } = loadConnections()
+  return length === 0 ? '' : t.home.connections(length)
+}
 
 export const homeScreen = (
   root: HTMLElement,
@@ -32,18 +42,19 @@ export const homeScreen = (
       label: t.home.reset,
       kind: 'danger',
       onClick: () => {
-        clearPairing('parent')
+        const { length } = loadConnections()
+        forgetAllConnections()
         savePairing('baby', createPairing())
         showStatus()
-        done.set(t.home.resetDone)
+        done.set(t.home.resetDone(length))
       },
     }),
     done.element,
     note(t.home.disclaimer).element,
   )
   const showStatus = () => {
-    for (const { role, setStatus } of doors) setStatus(isPaired(role) ? t.home.paired : '')
-    manage.setValue(t.home.manageValue(doors.some(({ role }) => isPaired(role))))
+    for (const { role, setStatus } of doors) setStatus(statusOf(role))
+    manage.setValue(t.home.manageValue(doors.some(({ role }) => statusOf(role) !== '')))
   }
   showStatus()
 
