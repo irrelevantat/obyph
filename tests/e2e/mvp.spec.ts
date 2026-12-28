@@ -76,7 +76,7 @@ test('a foreign device cannot take the place of an absent parent', async ({ devi
 
   const returning = await devices.open(parentDevice, '/#parent')
   await connect(returning)
-  await expect(returning.locator('.ob-state')).toHaveAttribute('data-state', /watch|loud/, {
+  await expect(returning.locator('.ob-live')).toHaveAttribute('data-state', 'watch', {
     timeout: 10_000,
   })
 })

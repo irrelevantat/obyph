@@ -1,9 +1,10 @@
 import { canFloat, FloatingGuard, type FloatingSource } from '../floating'
 import { t } from '../i18n'
+import type { StageMode } from '../live'
 import { onVideoFrames } from '../media/night/frames'
 import { notice } from './components'
 import { h, noop, SHAPES } from './dom'
-import { STAGE_SHAPES, stageButton, type StageMode } from './watching'
+import { STAGE_SHAPES, stageButton } from './watching'
 
 const OPEN_TIMEOUT_MS = 3000
 const CARD_WIDTH = 640

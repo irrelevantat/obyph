@@ -59,8 +59,7 @@ export const connect = async (page: Page): Promise<void> => {
 }
 
 export const expectLive = async (page: Page): Promise<void> => {
-  // The fake microphone beeps, so the state can be quiet or loud.
-  await expect(page.locator('.ob-state')).toHaveAttribute('data-state', /watch|loud/)
+  await expect(page.locator('.ob-live')).toHaveAttribute('data-state', 'watch')
   await expect
     .poll(() =>
       page.locator('video').evaluate((video: HTMLVideoElement) => {
@@ -109,3 +108,52 @@ export const pairedDevices = async (
   await expectLive(parent)
   return { babyDevice, parentDevice, baby, parent, link }
 }
+
+interface Scene {
+  moving: boolean
+  light: number
+  frozen: boolean
+}
+
+type SceneWindow = typeof window & { scene: Scene }
+
+/**
+ * Chrome's fake camera always moves. This one films a cot in a noisy, dim room, and the test decides
+ * what happens there.
+ */
+export const roomCamera = async (device: BrowserContext): Promise<void> => {
+  await device.addInitScript(() => {
+    const scene: Scene = { moving: false, light: 1, frozen: false }
+    ;(window as SceneWindow).scene = scene
+    const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 480 })
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D
+    let step = 0
+    const draw = () => {
+      if (scene.frozen) return
+      if (scene.moving) step++
+      const fill = (gray: number, ...box: [number, number, number, number]) => {
+        const value = Math.min(255, gray * scene.light)
+        context.fillStyle = `rgb(${value} ${value} ${value})`
+        context.fillRect(...box)
+      }
+      fill(50, 0, 0, 640, 480)
+      fill(90, 80, 160, 480, 240)
+      fill(150, 160 + 120 * (1 + Math.sin(step / 5)), 240, 90, 90)
+      for (let i = 0; i < 3000; i++) {
+        fill(40 + Math.random() * 60, Math.random() * 640, Math.random() * 480, 2, 2)
+      }
+    }
+    setInterval(draw, 66)
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    navigator.mediaDevices.getUserMedia = async ({ video, audio } = {}) => {
+      const stream = audio ? await real({ audio }) : new MediaStream()
+      if (video) for (const track of canvas.captureStream().getTracks()) stream.addTrack(track)
+      return stream
+    }
+  })
+}
+
+export const change = (baby: Page, update: Partial<Scene>) =>
+  baby.evaluate((next) => {
+    Object.assign((window as SceneWindow).scene, next)
+  }, update)

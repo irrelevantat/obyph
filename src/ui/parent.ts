@@ -9,14 +9,16 @@ import {
   SLOW_CONNECT_MS,
 } from '../config'
 import { t } from '../i18n'
+import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
 import { LoudnessHistory } from '../loudness'
 import { FilteredView } from '../media/night/view'
 import type { Quality } from '../media/quality'
 import { NoiseDetector } from '../noise'
 import { mergePairing, parseLink, type Pairing } from '../pairing'
+import { FRAMES_MS, PictureClock } from '../picture'
 import type { BabyState } from '../protocol'
 import { PartnerLink } from '../room'
-import { StatsReader, type LinkQuality } from '../stats'
+import { decodedFrames, StatsReader, type LinkQuality } from '../stats'
 import { loadPairing, loadSettings, savePairing, saveSettings, type Settings } from '../storage'
 import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
@@ -42,18 +44,13 @@ import { motionWatch } from './motion-watch'
 import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
-import { soundStrip, stage, stateBlock, type StageMode, type StateView } from './watching'
+import { clockTime, duration } from './time'
+import { liveTag, soundStrip, stage, type LiveView } from './watching'
 import { zoomable } from './zoom'
 
 const CHECK_MS = 250
-const STATS_MS = 1000
 
 const QUALITIES: readonly Quality[] = ['audio', 'low', 'medium', 'high']
-
-const formatDuration = (ms: number): string => {
-  const seconds = Math.floor(ms / 1000)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
 
 export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void) => {
   let endSession: () => void = noop
@@ -158,6 +155,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     let stats = new StatsReader()
     /** Time and loudness of the last heartbeat with a working microphone. */
     let lastBeat: number | null = null
+    /** When the current connection came up. */
+    let connectedAt = 0
     let level = 0
     let micOk = true
     let cameraOk = true
@@ -165,10 +164,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     let lostSince: number | null = null
     let soundBlocked = false
 
-    const state = stateBlock()
-    const linkProblem = notice('lost')
-    const slow = notice('wait')
-    const cameraProblem = notice('wait')
+    const clock = new PictureClock()
+    /** Time of day of the last live picture. */
+    let pictureAt: number | null = null
+    let linkProblem: string | null = null
+    let slow = false
+
+    const live = liveTag()
+    const micProblem = notice('lost')
+    const activity = note()
     const viewProblem = notice('wait')
     const wakeNotice = notice('wait')
     const identityNotice = notice('wait')
@@ -198,6 +202,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         showAlarmValue()
       },
       mode: () => picture.element.dataset.mode as StageMode,
+      arriving: (now) => clock.moving(now),
       visible: () => alarmTray.element.open,
       // A running alarm is not replaced. Loss and noise matter more.
       onMotion: (share) => {
@@ -206,7 +211,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     })
     const showPause = (now: number): string | null => {
       const noisePause = settings.noiseAlarm ? noise.pausedFor(now) : 0
-      const watching = settings.motionAlarm && !motion.problem(now)
+      const watching = settings.motionAlarm && !motion.problem()
       const motionPause = watching ? motion.pausedFor(now) : 0
       const seconds = Math.ceil(Math.max(noisePause, motionPause) / 1000)
       if (seconds === 0) return null
@@ -250,62 +255,74 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       },
     })
 
-    const describe = (now: number): StateView => {
-      if (link.connected && !micOk) {
-        return { state: 'lost', word: t.parent.lost, detail: t.parent.noMic }
-      }
-      if (lostSince !== null) {
-        const detail = t.parent.lostFor(formatDuration(Date.now() - lostSince))
-        return { state: 'lost', word: t.parent.lost, detail, action: retry }
-      }
-      if (lastBeat === null) {
-        return { state: 'wait', word: t.parent.connecting, detail: t.parent.notActive }
-      }
-      const age = now - lastBeat
-      const lastSignal = t.parent.lastSignal(Math.max(1, Math.round(age / 1000)))
-      // Not an alarm yet, but no reason to claim that all is quiet either.
-      if (age > FRESH_MS) return { state: 'wait', word: t.parent.late, detail: lastSignal }
-      if (soundBlocked) {
-        const { muted, mutedDetail } = t.parent
-        return { state: 'wait', word: muted, detail: mutedDetail, action: enableSound }
-      }
-      const loud = level >= noise.threshold
-      const details = [
-        loud ? t.parent.loudDetail(level, noise.threshold) : lastSignal,
-        settings.motionAlarm && motion.problem(now) && t.motion.inactive,
-        showPause(now),
-      ]
-      return {
-        state: loud ? 'loud' : 'watch',
-        word: loud ? t.parent.loud : t.parent.quiet,
-        detail: details.filter(Boolean).join(' '),
-      }
+    const pictureState = (now: number): PictureState => {
+      if (settings.quality === 'audio') return 'off'
+      if (!cameraOk) return 'missing'
+      if (clock.fresh(now)) return 'live'
+      return now - connectedAt <= FRESH_MS ? 'pending' : 'missing'
+    }
+    const readSignals = (now: number): Signals => ({
+      connected: link.connected,
+      micOk,
+      lostMs: lostSince === null ? null : Date.now() - lostSince,
+      beatMs: lastBeat === null ? null : now - lastBeat,
+      soundBlocked,
+      picture: pictureState(now),
+    })
+    const describe = (signals: Signals): LiveView => {
+      const status = liveStatus(signals)
+      const word = t.live[status.kind]
+      if (status.kind === 'live') return { state: 'watch', word }
+      if (status.kind === 'noSound') return { state: 'lost', word }
+      if (status.kind === 'lost') return { state: 'lost', word, detail: duration(status.ms) }
+      if (status.kind !== 'late') return { state: 'wait', word }
+      return { state: 'wait', word, detail: t.live.seconds(Math.round(status.ms / 1000)) }
     }
 
-    const showPicture = (mode: StageMode, text: string) => {
-      picture.set(mode, text)
+    const showPicture = (signals: Signals) => {
+      const mode = stageMode(signals)
+      const text = {
+        live: '',
+        waiting: t.common.noPictureYet,
+        stale: t.common.noPicture,
+        audio: t.common.audioOnly,
+      }[mode]
+      if (mode === 'live') pictureAt = Date.now() - clock.age(performance.now())
+      const cameraFails = link.connected && !cameraOk
+      picture.set(mode, text, {
+        details:
+          mode === 'waiting' || mode === 'stale'
+            ? [
+                pictureAt === null ? null : t.parent.lastPicture(clockTime(pictureAt)),
+                cameraFails ? t.parent.noCamera : null,
+                linkProblem,
+                slow ? t.common.slow : null,
+              ]
+            : [],
+        action: mode === 'stale' && lostSince !== null ? retry : null,
+      })
       floating.update(mode, text)
     }
     const showState = () => {
       const now = performance.now()
-      state.set(describe(now))
-      const fresh = link.connected && lastBeat !== null && now - lastBeat <= FRESH_MS
-      const micOnly = link.connected && !micOk
-      // Without a signal the strip gives way to the action that helps.
+      const signals = readSignals(now)
+      live.set(describe(signals))
+      showPicture(signals)
+      const inactive = settings.motionAlarm && motion.problem() !== null
+      activity.set(
+        [inactive && t.motion.inactive, showPause(now)].filter(Boolean).join(' ') || null,
+      )
+      enableSound.hidden = !soundBlocked
       strip.element.hidden = lastBeat === null || lostSince !== null
-      if (lastBeat === null && lostSince === null && !micOnly) {
-        showPicture('waiting', t.common.noPictureYet)
-      } else if (!fresh && !micOnly) showPicture('stale', t.common.noPicture)
-      else if (settings.quality === 'audio') showPicture('audio', t.common.audioOnly)
-      else if (cameraOk) showPicture('live', t.parent.live)
-      else showPicture('stale', t.common.noPicture)
     }
     const showSounds = () => strip.set(history.values(performance.now()), t.parent.soundNow(level))
 
     const waitForPartner = () => {
-      cameraProblem.set(null)
       clearTimeout(slowTimer)
-      slowTimer = window.setTimeout(() => slow.set(t.common.slow), SLOW_CONNECT_MS)
+      slowTimer = window.setTimeout(() => {
+        slow = true
+        showState()
+      }, SLOW_CONNECT_MS)
       showState()
     }
 
@@ -322,14 +339,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
 
     const showConnected = () => {
       clearTimeout(slowTimer)
-      linkProblem.set(null)
-      slow.set(null)
+      linkProblem = null
+      slow = false
       lostSince = null
       alarm.markRecovered()
     }
 
     const link = new PartnerLink('parent', pairing, {
       onConnected: () => {
+        connectedAt = performance.now()
         link.send({ type: 'setQuality', quality: settings.quality })
         link.send({ type: 'setNight', night: settings.night })
         link.send({ type: 'setLight', light: settings.light })
@@ -337,6 +355,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       onDisconnected: () => {
         if (disposed) return
         micOk = true
+        micProblem.set(null)
         if (lastBeat !== null) lostSince ??= Date.now()
         if (watchdog.trip()) raiseLoss()
         else waitForPartner()
@@ -351,7 +370,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         if (message.type !== 'hb') return
         micOk = message.mic
         cameraOk = message.camera
-        cameraProblem.set(message.mic && !message.camera ? t.parent.noCamera : null)
+        micProblem.set(message.mic ? null : t.parent.noMic)
         // A connection without sound protects nobody, so it does not count as a sign of life.
         if (!message.mic) {
           showState()
@@ -365,7 +384,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         history.push(level, now)
         showSounds()
         showState()
-        state.beat()
+        live.beat()
         const loud = noise.push(level, now)
         // Noise matters more than motion and less than loss. Any other running alarm is not replaced.
         if (loud && settings.noiseAlarm && (!alarm.active || alarm.active === 'motion')) {
@@ -379,8 +398,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       onPinned: (pinned) => savePairing('parent', pinned),
       onTemporaryIdentity: () => identityNotice.set(t.common.noIdentity),
       onError: (code) => {
-        const text = t.linkErrors[code]
-        if (text && !link.connected) linkProblem.set(text)
+        if (!link.connected) linkProblem = t.linkErrors[code] ?? linkProblem
       },
     })
 
@@ -424,7 +442,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     )
     const showAlarmValue = () => {
       const { noiseAlarm, noiseLevel, motionAlarm, lossSeconds } = settings
-      const inactive = motion.problem(performance.now()) !== null
+      const inactive = motion.problem() !== null
       const motionState = !motionAlarm ? 'off' : inactive ? 'inactive' : 'on'
       const limit = noiseAlarm ? noiseLevel : null
       alarmTray.setValue(t.parent.alarmValue(limit, motionState, lossSeconds))
@@ -510,30 +528,33 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       showAlarmValue()
     }, CHECK_MS)
 
+    let ticks = 0
     const statsTimer = window.setInterval(() => {
-      showSounds()
+      const full = ++ticks % 2 === 0
+      if (full) showSounds()
       const { connection } = link
       if (!connection) {
         stats = new StatsReader()
         linkQuality = null
         lab.setReceived(null)
-        motion.setReceived(null)
+        clock.push(null, performance.now())
         linkValues.set(null)
         showTechValue()
         return
       }
       void connection.getStats().then(
         (report) => {
+          clock.push(decodedFrames(report.values()), performance.now())
+          if (!full) return
           const { video: received, rtt, loss, quality } = stats.read(report.values())
           linkQuality = quality
           lab.setReceived(received)
-          motion.setReceived(received)
           linkValues.set(t.parent.link(rtt, loss))
           showTechValue()
         },
         () => undefined,
       )
-    }, STATS_MS)
+    }, FRAMES_MS)
 
     const wakeLock = new WakeLock((active) => wakeNotice.set(active ? null : t.common.noWakeLock))
     wakeLock.start()
@@ -552,10 +573,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           h(
             'div',
             { className: 'ob-pile ob-watch-state' },
-            state.element,
-            linkProblem.element,
-            slow.element,
-            cameraProblem.element,
+            live.element,
+            activity.element,
+            enableSound,
+            micProblem.element,
             viewProblem.element,
             ...floating.notices,
             wakeNotice.element,

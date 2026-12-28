@@ -1,4 +1,13 @@
+import type { StageMode } from '../live'
 import { h, noop, setText, shape, type Child, type State } from './dom'
+
+/** Call it once per heartbeat that really arrived. The movement is the proof of life. */
+const beat = (element: HTMLElement): void => {
+  element.classList.remove('ob-beat')
+  // Reading the size restarts the animation. The style sheet turns it off for reduced motion.
+  void element.offsetWidth
+  element.classList.add('ob-beat')
+}
 
 export interface StateView {
   state: State
@@ -33,17 +42,37 @@ export const stateBlock = () => {
       const action = next.action ?? null
       if (actions.firstChild !== action) actions.replaceChildren(...(action ? [action] : []))
     },
-    /** Call once per heartbeat that really arrived. The movement is the proof of life. */
-    beat: () => {
-      slot.classList.remove('ob-beat')
-      // Reading the size restarts the animation. The style sheet turns it off for reduced motion.
-      void slot.offsetWidth
-      slot.classList.add('ob-beat')
-    },
+    beat: () => beat(slot),
   }
 }
 
-export type StageMode = 'live' | 'waiting' | 'stale' | 'audio'
+export interface LiveView {
+  /** Green, orange, red. */
+  state: 'watch' | 'wait' | 'lost'
+  word: string
+  /** A number that changes. It is not announced. */
+  detail?: string
+}
+
+/** Is what I see and hear happening now? Always on the picture. */
+export const liveTag = () => {
+  const slot = h('span')
+  const word = h('span', { className: 'label', role: 'status' })
+  const detail = h('span', { className: 'label ob-num' })
+  const element = h('div', { className: 'ob-live' }, slot, word, detail)
+  return {
+    element,
+    set: (next: LiveView) => {
+      if (element.dataset.state !== next.state) {
+        element.dataset.state = next.state
+        slot.replaceChildren(shape(next.state, 's'))
+      }
+      setText(word, next.word)
+      setText(detail, next.detail ?? '')
+    },
+    beat: () => beat(slot),
+  }
+}
 
 export const STAGE_SHAPES: Record<StageMode, State> = {
   live: 'watch',
@@ -52,13 +81,24 @@ export const STAGE_SHAPES: Record<StageMode, State> = {
   audio: 'watch',
 }
 
+export interface StageDetails {
+  /** Since when, and what to do about it. One line each. */
+  details?: readonly (string | null)[]
+  /** The one action that helps. Pass the same element every time, or it loses the focus. */
+  action?: HTMLElement | null
+}
+
 /** The picture. Unless it is live it disappears: a frozen frame must never pass for a live one. */
 export const stage = (...picture: Child[]) => {
   const content = h('div', { className: 'ob-stage-picture' }, ...picture)
   const title = h('span')
   const caption = h('figcaption', { className: 'ob-stage-caption label' }, title)
   const actions = h('div', { className: 'ob-stage-actions' })
-  const cover = h('div', { className: 'ob-stage-off' })
+  const symbol = h('span')
+  const reason = h('p', { className: 'block-title' })
+  const more = h('div', { className: 'ob-stage-details body ob-num' })
+  const help = h('div', { className: 'ob-stage-help' })
+  const cover = h('div', { className: 'ob-stage-off' }, symbol, reason, more, help)
   const element = h('figure', { className: 'ob-stage' }, content, caption, actions, cover)
   let shown = ''
   return {
@@ -68,20 +108,22 @@ export const stage = (...picture: Child[]) => {
     caption,
     /** For `stageButton`s. They are there as long as the picture is live. */
     actions,
-    set: (mode: StageMode, text: string) => {
-      if (shown === mode + text) return
-      shown = mode + text
+    set: (mode: StageMode, text: string, { details = [], action = null }: StageDetails = {}) => {
       const live = mode === 'live'
+      if (help.firstChild !== action) help.replaceChildren(...(action ? [action] : []))
+      const lines = details.filter((line) => line !== null)
+      const next = [mode, text, ...lines].join('\n')
+      if (shown === next) return
+      shown = next
       element.dataset.mode = mode
       title.textContent = live ? text : ''
       caption.hidden = !live
       actions.hidden = !live
       cover.hidden = live
-      cover.replaceChildren(
-        ...(live
-          ? []
-          : [shape(STAGE_SHAPES[mode], 'l'), h('p', { className: 'block-title' }, text)]),
-      )
+      if (live) return
+      symbol.replaceChildren(shape(STAGE_SHAPES[mode], 'l'))
+      setText(reason, text)
+      more.replaceChildren(...lines.map((line) => h('p', {}, line)))
     },
   }
 }

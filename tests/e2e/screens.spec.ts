@@ -45,7 +45,6 @@ for (const [layout, options] of Object.entries(LAYOUTS)) {
         expect(hidden, 'sound strip cut off').toBeLessThanOrEqual(0)
       }
       await setLimit(parent, 20)
-      await expect(parent.locator('.ob-state')).toHaveAttribute('data-state', 'loud')
       await check(parent, 'parent-loud')
       for (const title of ['Alarm', 'Bild', 'Anzeige', 'Dunkles Zimmer', 'Technik']) {
         await openTray(parent, title)
@@ -62,7 +61,7 @@ for (const [layout, options] of Object.entries(LAYOUTS)) {
       await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
       await baby.close()
       await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-      await expect(parent.getByText(/Unterbrochen seit/)).toBeVisible()
+      await expect(parent.locator('.ob-live')).toHaveAttribute('data-state', 'lost')
       await check(parent, 'parent-lost')
 
       await check(await devices.open(parentDevice, '/'), 'parent-ready')

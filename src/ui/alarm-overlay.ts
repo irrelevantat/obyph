@@ -1,6 +1,7 @@
 import { AlarmSound, type AlarmKind } from '../alarm'
 import { t } from '../i18n'
 import { h } from './dom'
+import { clockTime } from './time'
 import { alarmScreen, type AlarmOptions } from './watching'
 
 const TEXTS: Record<AlarmKind | 'test', () => [title: string, hint: string]> = {
@@ -34,12 +35,11 @@ export class AlarmOverlay {
     if (!this.active) this.focusBefore = document.activeElement
     this.active = kind
     const [title, hint] = TEXTS[kind]()
-    const time = new Date().toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' })
     this.screen = alarmScreen({
       kind: LOOKS[kind],
       title,
       hint: detail ?? hint,
-      since: t.alarm.since(time),
+      since: t.alarm.since(clockTime(Date.now())),
       ackLabel: t.alarm.ack,
       onAck: () => {
         this.close()

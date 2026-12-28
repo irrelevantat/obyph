@@ -133,17 +133,7 @@ const de = {
     connect: 'Verbinden',
     stopLong: 'Überwachung beenden',
 
-    connecting: 'Verbinde …',
-    notActive: 'Die Überwachung ist noch nicht aktiv.',
-    quiet: 'Ruhig',
-    loud: 'Laut',
-    loudDetail: (level: number, limit: number) => `Lautstärke ${level}, Grenze ${limit}.`,
-    lost: 'Kein Signal',
-    lostFor: (duration: string) => `Unterbrochen seit ${duration} Minuten. Neuer Versuch läuft.`,
     noMic: 'Das Mikrofon des Babygeräts liefert keinen Ton. Prüfe das Babygerät.',
-    late: 'Warte',
-    lastSignal: (seconds: number) =>
-      `Letztes Signal vor ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
     paused: (which: Paused, seconds: number) =>
       `${
         {
@@ -152,14 +142,12 @@ const de = {
           both: 'Geräusch- und Bewegungsalarm pausieren',
         }[which]
       } noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
-    muted: 'Ton ist aus',
-    mutedDetail: 'Der Browser spielt den Ton erst nach einem Tippen ab.',
     enableSound: 'Ton einschalten',
+    lastPicture: (time: string) => `Letztes Bild um ${time} Uhr`,
     retry: 'Jetzt neu verbinden',
     noCamera: 'Die Kamera des Babygeräts liefert kein Bild. Prüfe das Babygerät.',
 
     video: 'Live-Bild vom Babygerät',
-    live: 'Live',
     larger: 'Vergrößern',
     smaller: 'Verkleinern',
     showAll: 'Alles zeigen',
@@ -226,6 +214,18 @@ const de = {
     applied: (width: number, height: number, frameRate: number, kbps: number) =>
       `Babygerät sendet: ${width}×${height}, ${frameRate} Bilder/s${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Babygerät sendet: nur Ton',
+  },
+
+  /** The live status on the picture. */
+  live: {
+    live: 'Live',
+    late: 'Verzögert',
+    connecting: 'Verbinde …',
+    soundOnly: 'Nur Ton',
+    muted: 'Ton ist aus',
+    lost: 'Kein Signal',
+    noSound: 'Kein Ton',
+    seconds: (seconds: number) => `${seconds} s`,
   },
 
   motion: {
@@ -478,28 +478,17 @@ const en: typeof de = {
     connect: 'Connect',
     stopLong: 'Stop monitoring',
 
-    connecting: 'Connecting …',
-    notActive: 'Monitoring is not active yet.',
-    quiet: 'Quiet',
-    loud: 'Loud',
-    loudDetail: (level, limit) => `Loudness ${level}, limit ${limit}.`,
-    lost: 'No signal',
-    lostFor: (duration) => `Interrupted for ${duration} minutes. Trying again.`,
     noMic: 'The microphone of the baby device delivers no sound. Check the baby device.',
-    late: 'Waiting',
-    lastSignal: (seconds) => `Last signal ${seconds} ${seconds === 1 ? 'second' : 'seconds'} ago.`,
     paused: (which, seconds) =>
       `${
         { noise: 'Noise alarm', motion: 'Motion alarm', both: 'Noise and motion alarm' }[which]
       } paused for another ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
-    muted: 'Sound is off',
-    mutedDetail: 'The browser plays sound only after a tap.',
     enableSound: 'Turn on sound',
+    lastPicture: (time) => `Last picture at ${time}`,
     retry: 'Reconnect now',
     noCamera: 'The camera of the baby device delivers no picture. Check the baby device.',
 
     video: 'Live picture from the baby device',
-    live: 'Live',
     larger: 'Zoom in',
     smaller: 'Zoom out',
     showAll: 'Show all',
@@ -561,6 +550,17 @@ const en: typeof de = {
     applied: (width, height, frameRate, kbps) =>
       `Baby device sends: ${width}×${height}, ${frameRate} fps${kbps ? `, max. ${kbps} kbit/s` : ''}`,
     appliedAudio: 'Baby device sends: sound only',
+  },
+
+  live: {
+    live: 'Live',
+    late: 'Delayed',
+    connecting: 'Connecting …',
+    soundOnly: 'Sound only',
+    muted: 'Sound is off',
+    lost: 'No signal',
+    noSound: 'No sound',
+    seconds: (seconds) => `${seconds} s`,
   },
 
   motion: {

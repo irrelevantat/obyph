@@ -215,6 +215,29 @@ input {
   }
 }
 
+/* LiveTag: the live status, always on the picture. */
+.ob-live {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--space-1);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--live);
+  color: var(--on-live);
+}
+.ob-live[data-state='wait'] {
+  background: var(--delay);
+  color: var(--on-delay);
+}
+.ob-live[data-state='lost'] {
+  background: var(--lost);
+  color: var(--on-lost);
+}
+.ob-live > :empty {
+  display: none;
+}
+
 /* SoundStrip */
 .ob-strip {
   display: grid;
@@ -430,9 +453,20 @@ input {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-4);
   text-align: center;
+}
+.ob-stage-details:empty,
+.ob-stage-help:empty {
+  display: none;
+}
+.ob-stage-details {
+  max-width: 34em;
+}
+.ob-stage-help .ob-button {
+  border-color: currentColor;
+  color: inherit;
 }
 
 /* A picture that can be enlarged. Until it is, one finger scrolls the page as usual. Once it is,

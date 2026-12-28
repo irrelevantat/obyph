@@ -39,7 +39,7 @@ test('the parent sees connection quality, and outage time with a retry button', 
   await expect(parent.getByText(/Verzögerung \d+ ms · Verlust 0 %/)).toBeVisible()
   await baby.close()
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await expect(parent.getByText(/Unterbrochen seit 0:\d\d/)).toBeVisible()
+  await expect(parent.locator('.ob-live')).toHaveText(/^Kein Signal0:\d\d$/)
   await parent.getByRole('button', { name: 'Jetzt neu verbinden' }).click()
   await startBaby(devices, babyDevice)
   await expectLive(parent)

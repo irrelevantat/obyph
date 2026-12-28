@@ -1,5 +1,6 @@
 import { MOTION_SECONDS } from '../config'
 import { t } from '../i18n'
+import type { StageMode } from '../live'
 import {
   FRAME,
   MOTION_SHARE,
@@ -8,16 +9,13 @@ import {
   toBlocks,
   type Blocks,
 } from '../motion'
-import type { ReceivedVideo } from '../stats'
 import type { Settings } from '../storage'
 import { choice, note, notice, slider, toggle } from './components'
 import { h } from './dom'
-import { motionMeter, type StageMode } from './watching'
+import { motionMeter } from './watching'
 
 const SAMPLE_MS = 200
 const SHOW_MS = 1000
-/** Statistics arrive once per second, so a missing picture is only certain after a while. */
-const BLIND_MS = 3000
 const PEAKS = 60
 
 export type MotionProblem = 'audio' | 'picture' | 'failed'
@@ -29,6 +27,8 @@ export interface MotionWatchOptions {
   change: (update: Partial<Settings>) => void
   /** What the stage shows right now. Only a live picture is examined. */
   mode: () => StageMode
+  /** Whether new frames keep coming. */
+  arriving: (now: number) => boolean
   /** Whether the settings are visible. They show the measured movement even without the alarm. */
   visible: () => boolean
   onMotion: (share: number) => void
@@ -39,16 +39,13 @@ export interface MotionWatchOptions {
  * stay in memory and are gone after a second.
  */
 export const motionWatch = (options: MotionWatchOptions) => {
-  const { video, settings, change, mode, visible, onMotion } = options
+  const { video, settings, change, mode, arriving, visible, onMotion } = options
   const detector = new MotionDetector(
     MOTION_SHARE[settings.motionSensitivity],
     settings.motionSeconds * 1000,
   )
   let context: CanvasRenderingContext2D | null = null
   let failed = false
-  let arriving = false
-  /** Since when no picture arrives although one should. */
-  let blindSince: number | null = null
   let source = ''
   let shownAt = 0
   let peak: number | null = null
@@ -58,16 +55,15 @@ export const motionWatch = (options: MotionWatchOptions) => {
   const measured = note()
   const meter = motionMeter()
 
-  const problem = (now: number): MotionProblem | null => {
+  const problem = (): MotionProblem | null => {
     if (failed) return 'failed'
     const shown = mode()
     if (shown === 'audio') return 'audio'
-    if (shown === 'stale') return 'picture'
-    return blindSince !== null && now - blindSince >= BLIND_MS ? 'picture' : null
+    return shown === 'stale' ? 'picture' : null
   }
 
   const show = () => {
-    const found = problem(performance.now())
+    const found = problem()
     problemNotice.set(found && settings.motionAlarm ? t.motion.problems[found] : null)
     const current = peaks.at(-1) ?? null
     meter.set(current, detector.minShare)
@@ -105,15 +101,13 @@ export const motionWatch = (options: MotionWatchOptions) => {
       return
     }
     const now = performance.now()
-    const live = mode() === 'live'
-    if (!live || arriving) blindSince = null
-    else blindSince ??= now
+    const live = mode() === 'live' && arriving(now)
     // A new stream or another size is a new picture, not a movement.
     const { srcObject, videoWidth, videoHeight } = video
     const next = `${(srcObject as MediaStream | null)?.id} ${videoWidth} ${videoHeight}`
-    if (next !== source || !live || !arriving) forget()
+    if (next !== source || !live) forget()
     source = next
-    if (live && arriving && !failed && videoWidth > 0) {
+    if (live && !failed && videoWidth > 0) {
       const blocks = look()
       const moving = blocks !== null && detector.push(blocks, now)
       const { share } = detector
@@ -170,10 +164,6 @@ export const motionWatch = (options: MotionWatchOptions) => {
     ],
     /** Why movement cannot be seen at the moment, or null. */
     problem,
-    /** Feed it the statistics of the connection. A frozen picture shows up there first. */
-    setReceived: (received: ReceivedVideo | null) => {
-      arriving = (received?.frameRate ?? 0) > 0
-    },
     /** Call it when a setting is about to change the picture. */
     reset: forget,
     pause: (now: number, durationMs: number) => detector.pause(now, durationMs),

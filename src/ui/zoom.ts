@@ -203,10 +203,10 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
 
   return {
     ...stage,
-    set: (mode, text) => {
+    set: (mode, text, details) => {
       // Focused buttons disappear with the picture. The stage keeps the place until it is back.
       const focused = actions.contains(document.activeElement)
-      stage.set(mode, text)
+      stage.set(mode, text, details)
       if (live === (mode === 'live')) return
       live = mode === 'live'
       element.tabIndex = live ? 0 : -1
