@@ -7,6 +7,7 @@ import {
   pairedDevices,
   startBaby,
   test,
+  watchMotion,
 } from './fixtures'
 
 // The headless browser implements the whole API and its events, but draws no window. The tests look
@@ -189,9 +190,7 @@ test('the motion alarm keeps watching while the picture floats', async ({ device
   // The fake camera moves all the time.
   const { parent } = await pairedDevices(devices)
   await openWindow(parent)
-  await openTray(parent, 'Bewegungsalarm')
-  await parent.getByLabel('Alarm bei Bewegung').check()
-  await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
+  await watchMotion(parent)
   await expect(parent.getByRole('alertdialog')).toHaveAttribute('data-kind', 'motion')
   await expect.poll(() => kind(parent)).toBe('video')
   await expectMoving(parent)
@@ -221,9 +220,7 @@ test('an enlarged picture floats as a whole, and the motion alarm still sees all
   ).toEqual([false, ''])
   expect(await zoom()).toBe(4)
 
-  await openTray(parent, 'Bewegungsalarm')
-  await parent.getByLabel('Alarm bei Bewegung').check()
-  await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
+  await watchMotion(parent)
   await expect(parent.getByRole('alertdialog')).toHaveAttribute('data-kind', 'motion')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   // The alarm has shown the whole picture.

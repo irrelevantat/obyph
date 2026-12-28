@@ -101,13 +101,27 @@ export const openTray = async (page: Page, title: string): Promise<void> => {
   if ((await tray.getAttribute('open')) === null) await tray.locator('summary').click()
 }
 
+/** The line with the alarm limit in one of the two histories. */
+export const limitOf = (page: Page, title: string) =>
+  trayOf(page, title).getByRole('slider', { name: 'Grenze' })
+
 /** Sets the limit of the noise alarm. */
 export const setLimit = async (page: Page, limit: number): Promise<void> => {
   await openTray(page, 'Geräuschalarm')
-  const line = page.getByRole('slider', { name: 'Grenze' })
+  const line = limitOf(page, 'Geräuschalarm')
   await line.press('Home')
   for (let i = 5; i < limit; i++) await line.press('ArrowUp')
   await expect(line).toHaveAttribute('aria-valuenow', String(limit))
+}
+
+/** Turns the motion alarm on, from 1 % of the picture. */
+export const watchMotion = async (page: Page): Promise<void> => {
+  await openTray(page, 'Bewegungsalarm')
+  const line = limitOf(page, 'Bewegungsalarm')
+  await line.press('Home')
+  await line.press('ArrowUp')
+  await expect(line).toHaveAttribute('aria-valuenow', '0.01')
+  await page.getByLabel('Alarm bei Bewegung').check()
 }
 
 /** Baby and parent, paired and streaming. The callbacks run before the pages open. */

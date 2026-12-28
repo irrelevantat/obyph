@@ -5,13 +5,25 @@ import type { Theme } from './theme'
 /** Which of the two alarms are paused. */
 export type Paused = 'noise' | 'motion' | 'both'
 
-/** A share from 0 to 1 as a number of percent. */
-const percent = (share: number): number => Math.round(share * 100)
+/** A share from 0 to 1 in percent, with one decimal at most. */
+const percent = (share: number): string => number(Math.round(share * 1000) / 10)
 
 type Unit = [one: string, many: string]
+type Units = [second: Unit, minute: Unit, hour: Unit]
+
+const DE_UNITS: Units = [
+  ['Sekunden', 'Sekunden'],
+  ['Minute', 'Minuten'],
+  ['Stunde', 'Stunden'],
+]
+const EN_UNITS: Units = [
+  ['seconds', 'seconds'],
+  ['minute', 'minutes'],
+  ['hour', 'hours'],
+]
 
 /** Below a minute in steps of ten seconds, so that the text does not change all the time. */
-const timeSpan = (seconds: number, second: Unit, minute: Unit, hour: Unit): string => {
+const timeSpan = (seconds: number, [second, minute, hour]: Units): string => {
   const [value, [one, many]] =
     seconds < 60
       ? [Math.max(1, Math.floor(seconds / 10)) * 10, second]
@@ -164,9 +176,6 @@ const de = {
     wholePicture: 'Ganzes Bild',
     sounds: 'Geräusche',
     soundNow: (level: number) => `Jetzt ${level}`,
-    limit: 'Grenze',
-    from: 'vor 30 Minuten',
-    to: 'jetzt',
 
     noiseTitle: 'Geräuschalarm',
     noiseValue: (limit: number) => `An, ab Lautstärke ${limit}`,
@@ -233,6 +242,16 @@ const de = {
     seconds: (seconds: number) => `${seconds} s`,
   },
 
+  /** The history with the limit of an alarm on it. */
+  strip: {
+    limit: 'Grenze',
+    from: (seconds: number) => `vor ${timeSpan(seconds, DE_UNITS)}`,
+    to: 'jetzt',
+    verdict: (alarms: number, seconds: number) =>
+      `Mit dieser Grenze: ${alarms === 0 ? 'kein Alarm' : alarms === 1 ? '1 Alarm' : `${alarms} Alarme`} in ${timeSpan(seconds, DE_UNITS)}.`,
+    empty: 'Noch keine Messung.',
+  },
+
   /** The last sound and the last movement on the main screen. */
   facts: {
     loud: {
@@ -247,12 +266,14 @@ const de = {
     },
     now: 'jetzt',
     unmeasured: 'nicht messbar',
-    ago: (seconds: number) =>
-      `vor ${timeSpan(seconds, ['Sekunden', 'Sekunden'], ['Minute', 'Minuten'], ['Stunde', 'Stunden'])}`,
+    ago: (seconds: number) => `vor ${timeSpan(seconds, DE_UNITS)}`,
   },
 
   motion: {
     title: 'Bewegungsalarm',
+    strip: 'Bewegung im Bild',
+    share: (share: number) => `${percent(share)} %`,
+    now: (share: number) => `Jetzt ${percent(share)} %`,
     trayValue: (share: number, active: boolean) =>
       `An, ab ${percent(share)} % des Bildes${active ? '' : ', aber nicht aktiv'}`,
     alarm: 'Alarm bei Bewegung',
@@ -268,12 +289,6 @@ const de = {
       failed:
         'Der Bewegungsalarm ist nicht aktiv, weil dieser Browser das Bild nicht auswerten kann. Nimm einen anderen Browser.',
     },
-    sensitivity: 'Empfindlichkeit',
-    sensitivities: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
-    from: (share: number) => `ab ${percent(share)} %`,
-    value: (now: number, highest: number) =>
-      `Bewegung jetzt auf ${percent(now)} % des Bildes, in der letzten Minute höchstens ${percent(highest)} %.`,
-    noValue: 'Noch keine Messung.',
     seconds: 'Bewegung mindestens',
   },
 
@@ -387,7 +402,8 @@ const de = {
     noise: 'Es ist laut',
     noiseHint: (level: number, limit: number) => `Lautstärke ${level}, deine Grenze ist ${limit}.`,
     motion: 'Bewegung',
-    motionHint: (share: number) => `Im Bild bewegt sich etwas, auf ${percent(share)} % der Fläche.`,
+    motionHint: (share: number, limit: number) =>
+      `Auf ${percent(share)} % des Bildes, deine Grenze ist ${percent(limit)} %.`,
     test: 'Testalarm',
     testHint: 'So klingt der Alarm. Ist er laut genug?',
     ack: 'Alarm ausschalten',
@@ -521,9 +537,6 @@ const en: typeof de = {
     wholePicture: 'Whole picture',
     sounds: 'Sounds',
     soundNow: (level) => `Now ${level}`,
-    limit: 'Limit',
-    from: '30 minutes ago',
-    to: 'now',
 
     noiseTitle: 'Noise alarm',
     noiseValue: (limit) => `On, from loudness ${limit}`,
@@ -584,6 +597,15 @@ const en: typeof de = {
     seconds: (seconds) => `${seconds} s`,
   },
 
+  strip: {
+    limit: 'Limit',
+    from: (seconds) => `${timeSpan(seconds, EN_UNITS)} ago`,
+    to: 'now',
+    verdict: (alarms, seconds) =>
+      `With this limit: ${alarms === 0 ? 'no alarm' : alarms === 1 ? '1 alarm' : `${alarms} alarms`} in ${timeSpan(seconds, EN_UNITS)}.`,
+    empty: 'Not measured yet.',
+  },
+
   facts: {
     loud: {
       label: 'Last sound',
@@ -597,12 +619,14 @@ const en: typeof de = {
     },
     now: 'now',
     unmeasured: 'cannot be measured',
-    ago: (seconds) =>
-      `${timeSpan(seconds, ['seconds', 'seconds'], ['minute', 'minutes'], ['hour', 'hours'])} ago`,
+    ago: (seconds) => `${timeSpan(seconds, EN_UNITS)} ago`,
   },
 
   motion: {
     title: 'Motion alarm',
+    strip: 'Movement in the picture',
+    share: (share) => `${percent(share)}%`,
+    now: (share) => `Now ${percent(share)}%`,
     trayValue: (share, active) =>
       `On, from ${percent(share)}% of the picture${active ? '' : ', but not active'}`,
     alarm: 'Alarm on motion',
@@ -618,12 +642,6 @@ const en: typeof de = {
       failed:
         'The motion alarm is not active because this browser cannot examine the picture. Use another browser.',
     },
-    sensitivity: 'Sensitivity',
-    sensitivities: { low: 'Low', medium: 'Medium', high: 'High' },
-    from: (share) => `from ${percent(share)}%`,
-    value: (now, highest) =>
-      `Motion now in ${percent(now)}% of the picture, at most ${percent(highest)}% in the last minute.`,
-    noValue: 'Not measured yet.',
     seconds: 'Motion for at least',
   },
 
@@ -736,7 +754,8 @@ const en: typeof de = {
     noise: 'It is loud',
     noiseHint: (level, limit) => `Loudness ${level}, your limit is ${limit}.`,
     motion: 'Motion',
-    motionHint: (share) => `Something is moving in ${percent(share)}% of the picture.`,
+    motionHint: (share, limit) =>
+      `In ${percent(share)}% of the picture, your limit is ${percent(limit)}%.`,
     test: 'Test alarm',
     testHint: 'This is what the alarm sounds like. Is it loud enough?',
     ack: 'Turn off alarm',

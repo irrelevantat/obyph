@@ -18,7 +18,6 @@ test('devices pair through the link and stream video and sound', async ({ device
   // The fake microphone beeps once per second.
   await openTray(parent, 'Geräuschalarm')
   await expect(parent.getByText(/^Jetzt [1-9]\d+$/)).toBeVisible()
-  await expect(parent.locator('.ob-col')).toHaveCount(60)
 })
 
 test('losing the baby device raises an alarm, and it reconnects without new pairing', async ({

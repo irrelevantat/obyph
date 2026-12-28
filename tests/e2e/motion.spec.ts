@@ -9,20 +9,20 @@ import {
   openTray,
   pairedDevices,
   roomCamera,
+  limitOf,
   setLimit,
   test,
   trayOf,
+  watchMotion,
 } from './fixtures'
 
 const alarmSettings = async (parent: Page) => {
   await openTray(parent, 'Bewegungsalarm')
-  await expect(parent.getByText(/Bewegung jetzt auf \d+ %/)).toBeVisible()
+  await expect(nowOf(parent)).toHaveText(/^Jetzt \d/)
 }
 
-const turnOn = async (parent: Page) => {
-  await parent.getByLabel('Alarm bei Bewegung').check()
-  await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
-}
+const nowOf = (parent: Page) =>
+  trayOf(parent, 'Bewegungsalarm').locator('.ob-strip .ob-row-between > .note').first()
 
 test('movement raises its own alarm, pauses after it, and the settings persist', async ({
   devices,
@@ -34,20 +34,20 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   // The movement is always measured, but the alarm is off by default.
   await change(baby, { moving: true })
   await alarmSettings(parent)
-  await expect(parent.getByText(/Bewegung jetzt auf [1-9]\d* %/)).toBeVisible()
+  await expect(nowOf(parent)).toHaveText(/^Jetzt [1-9]/)
   await parent.waitForTimeout(3000)
   await expect(alarm).toBeHidden()
   await change(baby, { moving: false })
-  await expect(parent.getByText('Bewegung jetzt auf 0 %')).toBeVisible()
+  await expect(nowOf(parent)).toHaveText('Jetzt 0 %')
 
-  await turnOn(parent)
+  await watchMotion(parent)
   await expect(summary).toContainText('An, ab 1 % des Bildes')
   await parent.waitForTimeout(5000)
   await expect(alarm).toBeHidden()
 
   await change(baby, { moving: true })
   await expect(alarm).toContainText('Bewegung')
-  await expect(alarm).toContainText(/auf [1-9]\d* % der Fläche/)
+  await expect(alarm).toContainText(/Auf [\d,]+ % des Bildes, deine Grenze ist 1 %\./)
   await expect(alarm).toHaveAttribute('data-kind', 'motion')
 
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
@@ -62,7 +62,7 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   await openTray(parent, 'Bewegungsalarm')
   await expect(parent.getByLabel('Alarm bei Bewegung')).toBeChecked()
-  await expect(parent.getByRole('radio', { name: 'Hoch ab 1 %' })).toBeChecked()
+  await expect(limitOf(parent, 'Bewegungsalarm')).toHaveAttribute('aria-valuenow', '0.01')
 })
 
 test('light, a frozen picture and another quality are no movement', async ({ devices }) => {
@@ -70,7 +70,7 @@ test('light, a frozen picture and another quality are no movement', async ({ dev
   const alarm = parent.getByRole('alertdialog')
   const inactive = trayOf(parent, 'Bewegungsalarm').getByText('aber nicht aktiv')
   await alarmSettings(parent)
-  await turnOn(parent)
+  await watchMotion(parent)
 
   await change(baby, { light: 1.8 })
   await parent.waitForTimeout(4000)
@@ -96,7 +96,7 @@ test('light, a frozen picture and another quality are no movement', async ({ dev
   await openSettings(parent)
   await parent.getByRole('radio', { name: /^Mittel 15/ }).check()
   await expect(inactive).toBeHidden()
-  await expect(parent.getByText(/Bewegung jetzt auf \d+ %/)).toBeVisible()
+  await expect(nowOf(parent)).toHaveText(/^Jetzt \d/)
   await parent.waitForTimeout(4000)
   await expect(alarm).toBeHidden()
 
@@ -113,7 +113,7 @@ test('noise replaces a running motion alarm, and loss replaces both', async ({ d
   await alarmSettings(parent)
   await parent.getByLabel('Mindestens so lange laut').fill('10')
   await parent.getByLabel('Alarm bei Geräuschen').check()
-  await turnOn(parent)
+  await watchMotion(parent)
   await expect(alarm).toHaveAttribute('data-kind', 'motion')
   await expect(alarm).toHaveAttribute('data-kind', 'loud')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
@@ -127,7 +127,7 @@ test('the loss alarm replaces a running motion alarm', async ({ devices }) => {
   const { baby, parent } = await pairedDevices(devices)
   const alarm = parent.getByRole('alertdialog')
   await alarmSettings(parent)
-  await turnOn(parent)
+  await watchMotion(parent)
   await expect(alarm).toHaveAttribute('data-kind', 'motion')
   await baby.close()
   await expect(alarm).toHaveAttribute('data-kind', 'lost')

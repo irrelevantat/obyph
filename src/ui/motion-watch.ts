@@ -1,22 +1,16 @@
-import { MOTION_SECONDS } from '../config'
+import { ALARM_PAUSE_MS, MOTION_LEVEL, MOTION_SECONDS } from '../config'
+import { PeakHistory } from '../history'
 import { t } from '../i18n'
 import type { StageMode } from '../live'
-import {
-  FRAME,
-  MOTION_SHARE,
-  MotionDetector,
-  SENSITIVITIES,
-  toBlocks,
-  type Blocks,
-} from '../motion'
+import { LastSeen } from '../last-seen'
+import { FRAME, MotionDetector, REST_MS, toBlocks, type Blocks } from '../motion'
 import type { Settings } from '../storage'
-import { choice, note, notice, slider, toggle } from './components'
+import { note, notice, slider, toggle } from './components'
 import { h } from './dom'
-import { motionMeter } from './watching'
+import { limitStrip } from './limit-strip'
 
 const SAMPLE_MS = 200
 const SHOW_MS = 1000
-const PEAKS = 60
 
 export type MotionProblem = 'audio' | 'picture' | 'failed'
 
@@ -29,8 +23,8 @@ export interface MotionWatchOptions {
   mode: () => StageMode
   /** Whether new frames keep coming. */
   arriving: (now: number) => boolean
-  /** Gets every measurement, also while the alarm is off. */
-  onShare: (share: number, now: number) => void
+  /** Start of the session, or null as long as nothing has arrived. */
+  startedAt: () => number | null
   onMotion: (share: number) => void
 }
 
@@ -39,21 +33,47 @@ export interface MotionWatchOptions {
  * stay in memory and are gone after a second.
  */
 export const motionWatch = (options: MotionWatchOptions) => {
-  const { video, settings, change, mode, arriving, onShare, onMotion } = options
-  const detector = new MotionDetector(
-    MOTION_SHARE[settings.motionSensitivity],
-    settings.motionSeconds * 1000,
-  )
+  const { video, settings, change, mode, arriving, startedAt, onMotion } = options
+  const detector = new MotionDetector(settings.motionLevel, settings.motionSeconds * 1000)
   let context: CanvasRenderingContext2D | null = null
   let failed = false
   let source = ''
   let shownAt = 0
-  let peak: number | null = null
-  let peaks: (number | null)[] = []
+  /** Both keep every measurement, also while the alarm is off. */
+  const history = new PeakHistory()
+  const last = new LastSeen()
 
   const problemNotice = notice('wait')
-  const measured = note()
-  const meter = motionMeter()
+
+  const strip = limitStrip({
+    ...MOTION_LEVEL,
+    kind: 'motion',
+    label: t.motion.strip,
+    limitLabel: t.strip.limit,
+    top: MOTION_LEVEL.max,
+    root: true,
+    limit: settings.motionLevel,
+    format: t.motion.share,
+    read: () => {
+      const now = performance.now()
+      const values = history.values(startedAt() ?? now, now)
+      const current = values.at(-1) ?? null
+      return { values, now: current === null ? t.facts.unmeasured : t.motion.now(current) }
+    },
+    rule: () => ({
+      seconds: detector.minDurationMs / 1000,
+      rest: REST_MS / 1000,
+      pause: ALARM_PAUSE_MS / 1000,
+    }),
+    from: t.strip.from,
+    to: t.strip.to,
+    verdict: t.strip.verdict,
+    empty: t.strip.empty,
+    onLimit: (motionLevel) => {
+      detector.minShare = motionLevel
+      change({ motionLevel })
+    },
+  })
 
   const problem = (): MotionProblem | null => {
     if (failed) return 'failed'
@@ -65,15 +85,7 @@ export const motionWatch = (options: MotionWatchOptions) => {
   const show = () => {
     const found = problem()
     problemNotice.set(found && settings.motionAlarm ? t.motion.problems[found] : null)
-    const current = peaks.at(-1) ?? null
-    meter.set(current, detector.minShare)
-    const highest = Math.max(...peaks.map((value) => value ?? 0))
-    measured.set(current === null ? t.motion.noValue : t.motion.value(current, highest))
-  }
-
-  const forget = () => {
-    detector.reset()
-    peak = null
+    strip.refresh()
   }
 
   /** The current picture as brightness values. */
@@ -100,23 +112,21 @@ export const motionWatch = (options: MotionWatchOptions) => {
     // A new stream or another size is a new picture, not a movement.
     const { srcObject, videoWidth, videoHeight } = video
     const next = `${(srcObject as MediaStream | null)?.id} ${videoWidth} ${videoHeight}`
-    if (next !== source || !live) forget()
+    if (next !== source || !live) detector.reset()
     source = next
     if (live && !failed && videoWidth > 0) {
       const blocks = look()
       const moving = blocks !== null && detector.push(blocks, now)
       const { share } = detector
       if (share !== null) {
-        peak = Math.max(peak ?? 0, share)
-        onShare(share, now)
+        history.push(share, now)
+        last.push(share, now)
       }
       if (moving && settings.motionAlarm) onMotion(share ?? 0)
     }
     if (now - shownAt < SHOW_MS) return
     shownAt = now
-    peaks = [...peaks, peak].slice(-PEAKS)
     show()
-    peak = null
   }, SAMPLE_MS)
 
   show()
@@ -134,21 +144,7 @@ export const motionWatch = (options: MotionWatchOptions) => {
       }),
       problemNotice.element,
       note(t.motion.warning).element,
-      choice({
-        label: t.motion.sensitivity,
-        options: SENSITIVITIES.map((value) => ({
-          value,
-          label: t.motion.sensitivities[value],
-          hint: t.motion.from(MOTION_SHARE[value]),
-        })),
-        value: settings.motionSensitivity,
-        onChange: (motionSensitivity) => {
-          detector.minShare = MOTION_SHARE[motionSensitivity]
-          change({ motionSensitivity })
-          show()
-        },
-      }),
-      h('div', { className: 'ob-meter-row' }, meter.element, measured.element),
+      strip.element,
       slider({
         ...MOTION_SECONDS,
         label: t.motion.seconds,
@@ -157,16 +153,17 @@ export const motionWatch = (options: MotionWatchOptions) => {
         onInput: (motionSeconds) => {
           detector.minDurationMs = motionSeconds * 1000
           change({ motionSeconds })
+          strip.refresh()
         },
       }),
     ],
-    get limit() {
-      return detector.minShare
-    },
+    /** When the limit was reached for the last time, or null. */
+    lastAt: () => last.at(detector.minShare),
+    moving: (now: number) => last.current(detector.minShare, now),
     /** Why movement cannot be seen at the moment, or null. */
     problem,
     /** Call it when a setting is about to change the picture. */
-    reset: forget,
+    reset: () => detector.reset(),
     pause: (now: number, durationMs: number) => detector.pause(now, durationMs),
     pausedFor: (now: number) => detector.pausedFor(now),
     stop: () => clearInterval(timer),

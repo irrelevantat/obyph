@@ -1,4 +1,13 @@
-import { connect, expect, expectLive, openTray, pairedDevices, setLimit, test } from './fixtures'
+import {
+  connect,
+  expect,
+  expectLive,
+  limitOf,
+  openTray,
+  pairedDevices,
+  setLimit,
+  test,
+} from './fixtures'
 
 test('noise raises its own alarm, pauses after it, and the settings persist', async ({
   devices,
@@ -27,10 +36,7 @@ test('noise raises its own alarm, pauses after it, and the settings persist', as
   await expect(alarm).toContainText('Es ist laut')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   await openTray(parent, 'Geräuschalarm')
-  await expect(parent.getByRole('slider', { name: 'Grenze' })).toHaveAttribute(
-    'aria-valuenow',
-    '20',
-  )
+  await expect(limitOf(parent, 'Geräuschalarm')).toHaveAttribute('aria-valuenow', '20')
   await expect(parent.getByText('An, ab Lautstärke 20')).toBeVisible()
 })
 

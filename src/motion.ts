@@ -1,12 +1,3 @@
-export const SENSITIVITIES = ['low', 'medium', 'high'] as const
-export type Sensitivity = (typeof SENSITIVITIES)[number]
-
-export const isSensitivity = (value: unknown): value is Sensitivity =>
-  (SENSITIVITIES as readonly unknown[]).includes(value)
-
-/** Share of the picture that has to change. */
-export const MOTION_SHARE: Record<Sensitivity, number> = { low: 0.08, medium: 0.03, high: 0.01 }
-
 const COLUMNS = 24
 const ROWS = 18
 /** Edge of a block in pixels. Averaging over it removes most of the sensor noise. */

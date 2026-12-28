@@ -8,10 +8,10 @@ import {
   NOISE_SECONDS,
   SLOW_CONNECT_MS,
 } from '../config'
+import { PeakHistory } from '../history'
 import { t } from '../i18n'
 import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
 import { LastSeen } from '../last-seen'
-import { LoudnessHistory } from '../loudness'
 import { FilteredView } from '../media/night/view'
 import type { Quality } from '../media/quality'
 import { NoiseDetector } from '../noise'
@@ -29,13 +29,14 @@ import { button, choice, field, note, notice, slider, toggle, tray } from './com
 import { darkRoom, limitBrightening } from './dark-room'
 import { h, noop } from './dom'
 import { floatingPicture, keepPlaying } from './floating'
+import { limitStrip } from './limit-strip'
 import { motionWatch } from './motion-watch'
 import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
 import { clockTime, duration } from './time'
 import { watchScreen } from './watch-screen'
-import { lastSeen, liveTag, soundStrip, stage, type Fact, type LiveView } from './watching'
+import { lastSeen, liveTag, stage, type Fact, type LiveView } from './watching'
 import { zoomable } from './zoom'
 
 const CHECK_MS = 250
@@ -136,7 +137,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
 
     const watchdog = new Watchdog(settings.lossSeconds * 1000)
     const noise = new NoiseDetector(settings.noiseLevel, settings.noiseSeconds * 1000)
-    const history = new LoudnessHistory()
+    const history = new PeakHistory()
     const alarm = new AlarmOverlay(
       {
         full: false,
@@ -175,10 +176,9 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const clock = new PictureClock()
     /** Time of day of the last live picture. */
     let pictureAt: number | null = null
-    /** Time of day of the first heartbeat. Nothing was measured before. */
-    let startedAt: number | null = null
+    /** The first heartbeat, on the clock and for measuring. Nothing was measured before. */
+    let start: { clock: number; now: number } | null = null
     const lastSound = new LastSeen()
-    const lastMotion = new LastSeen()
     let linkProblem: string | null = null
     let slow = false
 
@@ -213,10 +213,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       },
       mode: () => picture.element.dataset.mode as StageMode,
       arriving: (now) => clock.moving(now),
-      onShare: (share, now) => lastMotion.push(share, motion.limit, now),
+      startedAt: () => start?.now ?? null,
       // A running alarm is not replaced. Loss and noise matter more.
       onMotion: (share) => {
-        if (!alarm.active) alarm.open('motion', t.alarm.motionHint(share))
+        if (!alarm.active) alarm.open('motion', t.alarm.motionHint(share, settings.motionLevel))
       },
     })
     const showPause = (now: number): string | null => {
@@ -250,13 +250,29 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
 
     keepPlaying(video, play)
 
-    const strip = soundStrip({
+    const strip = limitStrip({
       ...NOISE_LEVEL,
+      kind: 'loud',
       label: t.parent.sounds,
-      limitLabel: t.parent.limit,
-      from: t.parent.from,
-      to: t.parent.to,
+      limitLabel: t.strip.limit,
+      top: 100,
       limit: settings.noiseLevel,
+      format: String,
+      read: () => {
+        const now = performance.now()
+        const values = history.values(start?.now ?? now, now)
+        const current = values.at(-1) ?? null
+        return { values, now: current === null ? t.facts.unmeasured : t.parent.soundNow(current) }
+      },
+      rule: () => ({
+        seconds: noise.minDurationMs / 1000,
+        rest: 0,
+        pause: ALARM_PAUSE_MS / 1000,
+      }),
+      from: t.strip.from,
+      to: t.strip.to,
+      verdict: t.strip.verdict,
+      empty: t.strip.empty,
       onLimit: (noiseLevel) => {
         noise.threshold = noiseLevel
         change({ noiseLevel })
@@ -326,31 +342,34 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     }
     const describeFact = (
       kind: 'loud' | 'motion',
-      last: LastSeen,
-      measured: boolean,
+      { measured, at, current }: { measured: boolean; at: number | null; current: boolean },
       now: number,
     ): Fact => {
       const text = t.facts[kind]
-      if (measured && last.current(now))
-        return { label: text.current, value: t.facts.now, now: kind }
+      if (measured && current) return { label: text.current, value: t.facts.now, now: kind }
       const { label } = text
-      if (last.at !== null) return { label, value: t.facts.ago((now - last.at) / 1000) }
-      const value = measured ? text.none(clockTime(startedAt ?? Date.now())) : t.facts.unmeasured
-      return { label, value }
+      if (at !== null) return { label, value: t.facts.ago((now - at) / 1000) }
+      const since = clockTime(start?.clock ?? Date.now())
+      return { label, value: measured ? text.none(since) : t.facts.unmeasured }
     }
     const readFacts = (now: number): Fact[] => {
       if (lastBeat === null) return []
-      const heard = link.connected && micOk && now - lastBeat <= FRESH_MS
+      const limit = noise.threshold
+      const sound = {
+        measured: link.connected && micOk && now - lastBeat <= FRESH_MS,
+        at: lastSound.at(limit),
+        current: lastSound.current(limit, now),
+      }
       const problem = motion.problem()
-      return [
-        describeFact('loud', lastSound, heard, now),
-        // An old movement says nothing where none can be seen any more.
-        problem === 'audio' || problem === 'failed'
-          ? { label: t.facts.motion.label, value: t.facts.unmeasured }
-          : describeFact('motion', lastMotion, problem === null, now),
-      ]
+      // An old movement says nothing where none can be seen any more.
+      const blind = problem === 'audio' || problem === 'failed'
+      const movement = {
+        measured: problem === null,
+        at: blind ? null : motion.lastAt(),
+        current: motion.moving(now),
+      }
+      return [describeFact('loud', sound, now), describeFact('motion', movement, now)]
     }
-    const showSounds = () => strip.set(history.values(performance.now()), t.parent.soundNow(level))
 
     const waitForPartner = () => {
       clearTimeout(slowTimer)
@@ -415,11 +434,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         if (!watchdog.armed) showConnected()
         watchdog.beat(now)
         lastBeat = now
-        startedAt ??= Date.now()
+        start ??= { clock: Date.now(), now }
         level = message.level
-        lastSound.push(level, noise.threshold, now)
+        lastSound.push(level, now)
         history.push(level, now)
-        showSounds()
         showState()
         live.beat()
         const loud = noise.push(level, now)
@@ -461,6 +479,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         onInput: (noiseSeconds) => {
           noise.minDurationMs = noiseSeconds * 1000
           change({ noiseSeconds })
+          strip.refresh()
         },
       }),
       note(t.parent.pauseHint).element,
@@ -481,10 +500,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       }),
     )
     const showAlarmValue = () => {
-      const { noiseAlarm, noiseLevel, motionAlarm, lossSeconds } = settings
+      const { noiseAlarm, noiseLevel, motionAlarm, motionLevel, lossSeconds } = settings
       noiseTray.setValue(noiseAlarm ? t.parent.noiseValue(noiseLevel) : t.dark.off)
       const active = motion.problem() === null
-      motionTray.setValue(motionAlarm ? t.motion.trayValue(motion.limit, active) : t.dark.off)
+      motionTray.setValue(motionAlarm ? t.motion.trayValue(motionLevel, active) : t.dark.off)
       lossTray.setValue(t.parent.lossValue(lossSeconds))
     }
 
@@ -572,7 +591,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     let ticks = 0
     const statsTimer = window.setInterval(() => {
       const full = ++ticks % 2 === 0
-      if (full) showSounds()
+      if (full) strip.refresh()
       const { connection } = link
       if (!connection) {
         stats = new StatsReader()

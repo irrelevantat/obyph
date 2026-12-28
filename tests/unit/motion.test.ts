@@ -1,13 +1,10 @@
 import { expect, test } from 'vitest'
-import {
-  changedShare,
-  FRAME,
-  MOTION_SHARE,
-  MotionDetector,
-  toBlocks,
-  type Blocks,
-} from '../../src/motion'
+import { changedShare, FRAME, MotionDetector, toBlocks, type Blocks } from '../../src/motion'
 import { DEFAULT_SETTINGS, parseSettings } from '../../src/storage'
+
+/** The most and the least sensitive step of version 1. */
+const HIGH = 0.01
+const LOW = 0.08
 
 type Scene = (x: number, y: number) => number
 
@@ -52,7 +49,7 @@ const play = (
   return null
 }
 
-const sensitive = (minDurationMs = 1000) => new MotionDetector(MOTION_SHARE.high, minDurationMs)
+const sensitive = (minDurationMs = 1000) => new MotionDetector(HIGH, minDurationMs)
 const waving = (now: number): Scene => withHand(room, 10 + ((now / 40) % 60))
 
 test('averages the brightness of the colors in every block', () => {
@@ -81,7 +78,7 @@ test.each<[string, (value: number) => number]>([
   ['overexposed', (value) => value * 3],
 ])('a picture that gets %s as a whole is no movement', (_, light) => {
   const lit: Scene = (x, y) => light(room(x, y))
-  expect(changedShare(shoot(room), shoot(lit))).toBeLessThan(MOTION_SHARE.high)
+  expect(changedShare(shoot(room), shoot(lit))).toBeLessThan(HIGH)
   expect(play(sensitive(), (now) => (now < 5000 ? room : lit))).toBeNull()
 })
 
@@ -132,10 +129,10 @@ test('a longer rest starts the measurement again', () => {
   expect(play(sensitive(4000), twice, { to: 30_000 })).toBeNull()
 })
 
-test('the sensitivity decides how much has to move', () => {
+test('the limit decides how much has to move', () => {
   const at = (share: number) => play(new MotionDetector(share, 1000), waving)
-  expect(at(MOTION_SHARE.high)).not.toBeNull()
-  expect(at(MOTION_SHARE.low)).toBeNull()
+  expect(at(HIGH)).not.toBeNull()
+  expect(at(LOW)).toBeNull()
 })
 
 test('a frozen picture is no movement, and neither is the jump when it continues', () => {
@@ -184,15 +181,26 @@ test('a pause suppresses the alarm but keeps measuring', () => {
   detector.pause(0, 20_000)
   expect(detector.pausedFor(5000)).toBe(15_000)
   expect(play(detector, waving, { to: 20_000 })).toBeNull()
-  expect(detector.share).toBeGreaterThan(MOTION_SHARE.high)
+  expect(detector.share).toBeGreaterThan(HIGH)
   expect(detector.pausedFor(20_000)).toBe(0)
   expect(play(detector, waving, { from: 20_000, to: 25_000 })).toBeGreaterThanOrEqual(21_000)
 })
 
 test('stored settings are checked, and the alarm is off by default', () => {
   expect(DEFAULT_SETTINGS.motionAlarm).toBe(false)
-  const stored = { motionAlarm: true, motionSensitivity: 'high', motionSeconds: 4 }
+  const stored = { motionAlarm: true, motionLevel: 0.125, motionSeconds: 4 }
   expect(parseSettings(stored)).toMatchObject(stored)
-  const damaged = { motionAlarm: 'yes', motionSensitivity: 'extreme', motionSeconds: 0 }
+  const damaged = { motionAlarm: 'yes', motionLevel: 0.3, motionSeconds: 0 }
   expect(parseSettings(damaged)).toEqual(DEFAULT_SETTINGS)
+})
+
+test.each([
+  ['low', 0.08],
+  ['medium', 0.03],
+  ['high', 0.01],
+  ['extreme', 0.03],
+])('the old sensitivity "%s" becomes a limit', (motionSensitivity, motionLevel) => {
+  expect(parseSettings({ motionSensitivity }).motionLevel).toBe(motionLevel)
+  // A limit that was set later counts more.
+  expect(parseSettings({ motionSensitivity, motionLevel: 0.2 }).motionLevel).toBe(0.2)
 })

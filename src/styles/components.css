@@ -269,20 +269,29 @@ input {
   display: none;
 }
 
-/* SoundStrip */
+/* LimitStrip: sound or movement with the limit of its alarm */
 .ob-strip {
+  --bar: var(--loud-bar);
+  --tag: 108px;
+
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+.ob-strip[data-kind='motion'] {
+  --bar: var(--motion-bar);
+}
+.ob-strip-ends {
+  padding-right: var(--tag);
 }
 .ob-strip-plot {
   position: relative;
-  height: 150px;
+  height: 180px;
   border-radius: var(--radius-control);
   background: var(--block-sunk);
 }
 .ob-strip-cols {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--tag) 0 0;
   display: flex;
   gap: 1px;
   overflow: hidden;
@@ -300,8 +309,8 @@ input {
   bottom: 0;
   background: var(--ink-soft);
 }
-.ob-col-loud i {
-  background: var(--loud-bar);
+.ob-col-over i {
+  background: var(--bar);
 }
 .ob-col-gap::after {
   content: '';
@@ -312,6 +321,16 @@ input {
   height: 12px;
   border: 2px solid var(--ink-soft);
   border-width: 2px 0;
+}
+.ob-col .ob-shape {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  color: var(--ink);
 }
 .ob-strip-limit {
   position: absolute;
@@ -334,7 +353,7 @@ input {
 }
 .ob-strip-tag {
   position: absolute;
-  left: var(--space-1);
+  right: 0;
   top: 6px;
   padding: 3px 10px 4px;
   border-radius: var(--radius-control);
@@ -343,35 +362,6 @@ input {
 }
 .ob-strip-limit:focus-visible {
   outline-offset: -3px;
-}
-
-/* MotionMeter: movement against the limit */
-.ob-meter-row {
-  display: grid;
-  gap: var(--space-1);
-}
-.ob-meter {
-  position: relative;
-  height: 24px;
-  overflow: hidden;
-  border-radius: var(--radius-control);
-  background: var(--block-sunk);
-}
-.ob-meter i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--ink-soft);
-}
-.ob-meter-over i {
-  background: var(--loud-bar);
-}
-.ob-meter b {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  margin-left: -2px;
-  background: var(--ink);
 }
 
 /* Stage */
