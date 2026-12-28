@@ -30,10 +30,6 @@ export const parseLink = (text: string): Pairing | null => {
   return roomId && key ? { roomId, key } : null
 }
 
-/** Opening the same link again must not remove an existing pin. */
-export const mergePairing = (current: Pairing | null, next: Pairing): Pairing =>
-  current?.roomId === next.roomId && current.key === next.key ? current : next
-
 export const isPairing = (value: unknown): value is Pairing => {
   if (typeof value !== 'object' || value === null) return false
   const { roomId, key, pin } = value as Record<string, unknown>

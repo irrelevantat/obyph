@@ -3,7 +3,8 @@ import { encodeWav, RAMP_SECONDS, renderTones, VOLUME, type Pattern } from './wa
 
 export type AlarmKind = 'loss' | 'noise' | 'motion'
 
-const REPEAT_MS = 1500
+/** Seven quick repeats. Afterwards the alarm leaves gaps in which the baby can be heard. */
+export const URGENT_MS = 10_500
 
 const PATTERNS: Record<AlarmKind, Pattern> = {
   // Harsh two-tone siren.
@@ -17,6 +18,8 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
     ],
     length: 0.28,
     vibration: [400, 150, 400],
+    // There is no baby to hear without a signal.
+    repeat: [1.5, 1.5],
   },
   // Rising chime, clearly different from the siren.
   noise: {
@@ -28,6 +31,7 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
     ],
     length: 0.19,
     vibration: [150, 100, 150],
+    repeat: [1.5, 4],
   },
   // Two long falling tones, like a doorbell.
   motion: {
@@ -38,6 +42,7 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
     ],
     length: 0.48,
     vibration: [900],
+    repeat: [1.5, 4],
   },
 }
 
@@ -45,10 +50,11 @@ const PATTERNS: Record<AlarmKind, Pattern> = {
 const toUrl = (samples: Float32Array): string =>
   URL.createObjectURL(new Blob([encodeWav(samples)], { type: 'audio/wav' }))
 
-const urls = new Map<AlarmKind, string>()
-const urlOf = (kind: AlarmKind): string => {
-  const url = urls.get(kind) ?? toUrl(renderTones(PATTERNS[kind], REPEAT_MS / 1000))
-  urls.set(kind, url)
+const urls = new Map<string, string>()
+const urlOf = (kind: AlarmKind, seconds: number): string => {
+  const key = `${kind} ${seconds}`
+  const url = urls.get(key) ?? toUrl(renderTones(PATTERNS[kind], seconds))
+  urls.set(key, url)
   return url
 }
 
@@ -85,6 +91,7 @@ export const unlockAlarm = (): void => {
  */
 export class AlarmSound {
   private timer = 0
+  private slowdown = 0
   private kind: AlarmKind | null = null
   private advanced = false
   private readonly onProgress = () => {
@@ -95,23 +102,34 @@ export class AlarmSound {
     this.stop()
     this.kind = kind
     player().addEventListener('timeupdate', this.onProgress)
-    this.play(kind).catch(() => {
+    const [first, later] = PATTERNS[kind].repeat
+    this.repeat(kind, first)
+    if (later !== first) {
+      this.slowdown = window.setTimeout(() => this.repeat(kind, later), URGENT_MS)
+    }
+  }
+
+  private repeat(kind: AlarmKind, seconds: number): void {
+    clearInterval(this.timer)
+    this.advanced = false
+    this.play(kind, seconds).catch(() => {
       if (this.kind === kind) this.synthesize(PATTERNS[kind])
     })
     this.vibrate(kind)
     this.timer = window.setInterval(() => {
       // The system can pause or stall the element, for example during a phone call.
       if (!this.advanced) {
-        this.play(kind).catch(() => undefined)
+        this.play(kind, seconds).catch(() => undefined)
         this.synthesize(PATTERNS[kind])
       }
       this.advanced = false
       this.vibrate(kind)
-    }, REPEAT_MS)
+    }, seconds * 1000)
   }
 
   stop(): void {
     clearInterval(this.timer)
+    clearTimeout(this.slowdown)
     navigator.vibrate?.(0)
     if (!this.kind) return
     this.kind = null
@@ -120,10 +138,10 @@ export class AlarmSound {
     audio.pause()
   }
 
-  private play(kind: AlarmKind): Promise<void> {
+  private play(kind: AlarmKind, seconds: number): Promise<void> {
     const audio = player()
     // Always set the source again: a reopened Home Screen app can otherwise stay silent.
-    audio.src = urlOf(kind)
+    audio.src = urlOf(kind, seconds)
     return audio.play()
   }
 

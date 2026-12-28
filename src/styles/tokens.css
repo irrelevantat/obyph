@@ -30,6 +30,10 @@
   --on-watch: #dfeb9f;
   --wait: #54400f;
   --on-wait: #ffe08a;
+  --live: #8fcf5a;
+  --on-live: #17240a;
+  --delay: #ffa52e;
+  --on-delay: #2b1021;
   --loud: #ff8b4a;
   --on-loud: #2b1021;
   --loud-flash: #ffd97a;
@@ -37,6 +41,7 @@
   --motion: #f4a3c8;
   --on-motion: #2b1021;
   --motion-flash: #ffdcea;
+  --motion-bar: #f4a3c8;
   --lost: #c4183a;
   --on-lost: #fff3e4;
   --lost-flash: #6d0a1e;
@@ -63,6 +68,10 @@
   --on-watch: #2b1021;
   --wait: #f7ce55;
   --on-wait: #2b1021;
+  --live: #3a7a1f;
+  --on-live: #ffffff;
+  --delay: #ffa52e;
+  --on-delay: #2b1021;
   --loud: #ff8b4a;
   --on-loud: #2b1021;
   --loud-flash: #ffd97a;
@@ -70,6 +79,7 @@
   --motion: #f4a3c8;
   --on-motion: #2b1021;
   --motion-flash: #ffdcea;
+  --motion-bar: #a8336e;
   --lost: #b5122e;
   --on-lost: #fff3e4;
   --lost-flash: #6d0a1e;
@@ -96,6 +106,10 @@
   --on-watch: #ff6a4a;
   --wait: #460900;
   --on-wait: #ff8a70;
+  --live: #4a0a00;
+  --on-live: #ff8a70;
+  --delay: #ff8a70;
+  --on-delay: #080000;
   --loud: #ff6a4a;
   --on-loud: #080000;
   --loud-flash: #ffa18c;
@@ -103,6 +117,7 @@
   --motion: #ff8a70;
   --on-motion: #080000;
   --motion-flash: #ffb3a2;
+  --motion-bar: #ffb3a2;
   --lost: #ff4a2b;
   --on-lost: #080000;
   --lost-flash: #ff8a70;
@@ -130,6 +145,7 @@
   --space-4: 24px;
   --space-5: 40px;
   --space-6: 64px;
+  --alarm-frame: 16px;
   --touch: 60px;
   --radius-control: 10px;
   --radius-block: 24px;

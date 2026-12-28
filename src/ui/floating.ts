@@ -1,9 +1,10 @@
 import { canFloat, FloatingGuard, type FloatingSource } from '../floating'
 import { t } from '../i18n'
+import type { StageMode } from '../live'
 import { onVideoFrames } from '../media/night/frames'
-import { notice } from './components'
+import { button, notice } from './components'
 import { h, noop, SHAPES } from './dom'
-import { STAGE_SHAPES, stageButton, type StageMode } from './watching'
+import { STAGE_SHAPES } from './watching'
 
 const OPEN_TIMEOUT_MS = 3000
 const CARD_WIDTH = 640
@@ -69,8 +70,15 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
   let mode: StageMode = 'waiting'
   let text = ''
 
-  const toggle = stageButton(t.floating.open, () => void (guard ? close() : open()))
-  const setLabel = (label: string) => toggle.replaceChildren(h('span', {}, label))
+  const toggle = button({
+    label: t.floating.open,
+    onClick: () => void (guard ? close() : open()),
+  })
+  const showButton = () => {
+    toggle.textContent = guard ? t.floating.close : t.floating.open
+    toggle.hidden = mode === 'audio'
+    toggle.disabled = !guard && mode !== 'live'
+  }
   const play = () => void element.play().catch(noop)
   const videoTrack = () => (video.srcObject as MediaStream | null)?.getVideoTracks()[0]
   const paintCard = () => drawCard(card, mode, text)
@@ -103,7 +111,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
     stopSource()
     stopSource = noop
     element.srcObject = null
-    setLabel(t.floating.open)
+    showButton()
     hint.set(null)
   }
 
@@ -142,7 +150,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
         filtered: source === 'filtered',
         videoFrames: main.read(),
       })
-      setLabel(t.floating.close)
+      showButton()
       showHint()
       check()
     } catch {
@@ -187,6 +195,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
   element.addEventListener('pause', () => {
     if (guard && element.srcObject) play()
   })
+  showButton()
   // The browser's own floating window would keep showing the last picture after a loss.
   video.disablePictureInPicture = true
 
@@ -196,8 +205,10 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
     notices: [hint.element, problem.element],
     /** Call this several times per second with what the stage shows. */
     update: (nextMode: StageMode, nextText: string) => {
+      const changed = mode !== nextMode
       mode = nextMode
       text = nextText
+      if (changed) showButton()
       check()
     },
     stop: () => {

@@ -59,10 +59,10 @@ persistence, priority, "Nur Ton" and a frozen picture. The e2e tests use a drawn
 
 Manual:
 
-- [ ] iPhone as parent: the measurement under "Alarm" changes when something moves, also with "Bild
+- [ ] iPhone as parent: the value under "Bewegungsalarm" changes when something moves, also with "Bild
       aufhellen" turned on.
-- [ ] iPhone as baby device in a dark room: no alarm in 1 hour with nobody in the picture, for every
-      sensitivity. Note the highest value.
+- [ ] iPhone as baby device in a dark room: no alarm in 1 hour with nobody in the picture, with
+      a limit of 1 %. Note the highest value.
 - [ ] Note the value for a moving hand, a turning baby and a sleeping baby at 1 m and 2 m.
 - [ ] Turn a lamp, the red night light and each night mode on and off: no alarm.
 - [ ] Switch the camera, change the quality, turn Wi-Fi off and on: no motion alarm.
@@ -96,7 +96,7 @@ Manual: follow [NIGHT-MODE-TESTS.md](NIGHT-MODE-TESTS.md), and in addition:
 
 ## New design
 
-Automated: flow from the doors to the code and back to the last place, themes, sound strip, test alarm
+Automated: flow from the doors to the code and back to the last place, themes, test alarm
 before connecting, layout on a phone and a desktop.
 
 Manual:
@@ -153,7 +153,7 @@ Manual:
 ## Zoom
 
 Automated in Chromium with real touch, mouse, wheel and key events: pinch, drag and double tap,
-scrolling at 1×, buttons, focus and announcements, upright pictures, a turned phone, reconnection and
+buttons, focus and announcements, upright pictures, a turned phone, reconnection and
 other qualities, brightened picture and comparison, reduced motion. Safari's own pinch events are only
 imitated. **The gestures have never run on a real iPhone.**
 
@@ -161,13 +161,32 @@ Manual, with an iPhone as the parent device unless noted:
 
 - [ ] Pinch: the spot between the fingers stays there. The page keeps its size, no video player opens.
 - [ ] Lift one finger after a pinch: the other one moves the picture on, without a jump.
-- [ ] At 1×, a swipe up or down on the picture scrolls the page.
+- [ ] A swipe over the open settings scrolls only them. The picture stays in place.
 - [ ] Enlarged, swipe from the left and right edge of the screen: the picture moves, and Safari does
       not go back a page. The same as a Home Screen app.
 - [ ] Double tap: the tapped spot comes closer. Another double tap shows everything.
-- [ ] Turn the phone while enlarged: the same spot stays in view, and the page can still be scrolled.
+- [ ] Turn the phone while enlarged: the same spot stays in view, and the settings can still be scrolled.
 - [ ] Turn the baby iPhone upright: an enlarged picture never shows more black than before.
 - [ ] The same with a brightened picture, with the comparison and in the red theme. It stays smooth.
-- [ ] An alarm covers an enlarged picture. Afterwards the same section is there again.
-- [ ] VoiceOver: the buttons on the picture are read out, and so is the new factor.
+- [ ] An alarm shows the whole picture, also if it was enlarged before.
+- [ ] VoiceOver: "Ganzes Bild" is read out, and so is the new factor.
 - [ ] Safari on a Mac: pinch and scroll on the trackpad. Firefox: pinch, Ctrl and wheel, double click.
+
+## Version 2: the picture stays
+
+Automated: the same `<video>` node before, during and after an alarm and in the settings, nothing on
+top of it but the live status, live status in all states, last sound and movement, both limit strips by
+touch, mouse and keyboard, conversion of old settings and pairings, list of connections.
+
+Manual, with an iPhone as the parent device unless noted, in Safari and as a Home Screen app:
+
+- [ ] Noise and motion alarm: the picture keeps moving, and the baby can be heard between the tones.
+- [ ] Loss alarm: the picture returns by itself while the alarm still sounds.
+- [ ] Open and close the settings ten times: picture and sound never stop.
+- [ ] Turn the phone on its side and back: on the main screen, in the settings and during an alarm.
+      Nothing is hidden behind the camera cutout or the browser bars.
+- [ ] Drag both limits without scrolling the page or going back a page.
+- [ ] One tap in the list connects again after a drop, a reload, a closed browser, and the next evening.
+- [ ] Update from version 1: the pairing is in the list as „Früher verbunden“ and connects.
+- [ ] Two baby devices: switch between them through the list.
+- [ ] Overnight run: note battery drain and temperature, because motion is now always measured.

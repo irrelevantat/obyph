@@ -6,15 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **The picture never leaves the screen.** The main screen of the parent device shows only the picture,
+  the live status, the last sound and the last movement. Everything else is behind "Einstellungen",
+  next to the picture.
+- An alarm flashes around the picture instead of covering it, and leaves pauses in which the baby can be
+  heard.
+- A live status in green, orange or red replaces "Letztes Signal vor 1 Sekunde". A frozen picture now
+  counts as no picture, also while the connection works.
+- The limits for noise and motion are set on a history of up to 30 minutes, which shows when an alarm would have
+  gone off. This replaces the three sensitivities; the stored one is converted.
+- "Kopplung löschen" on the start page removes all connections of the device.
 - New design for all screens: four states with their own shape, color and word, night, day and red
   themes, new wording, fonts and icon. See [docs/DESIGN.md](docs/DESIGN.md).
 - New flow: the baby door leads straight to the QR code, a paired device opens where it was last time,
   and the alarm can be tested before connecting.
-- The alarm limit is set in a chart of the last 30 minutes of loudness, which replaces the level meter.
 - Brightening the picture and the red night light moved from the night lab to "Dunkles Zimmer". The
   brightening is limited to 8×. The other night modes are under "Technik".
-- The label on the picture is at the top left, because its buttons are at the bottom. The comparison
-  under "Technik" is cut in the middle of what is shown, so it also works in an enlarged picture.
+- The comparison under "Technik" is cut in the middle of what is shown, so it also works in an enlarged picture.
 
 ### Fixed
 
@@ -23,14 +31,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
-- Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own
+- Past connections: the parent device lists up to eight baby devices and connects again with one tap,
+  without the QR code. They can be named and removed. An existing pairing is in the list after the update.
+- Motion alarm on the parent device with a limit, minimum duration, a live measurement and its own
   sound, shape and color. It is off by default and says so when it cannot work without a picture.
 - The picture can float in a small window above other windows and tabs (picture-in-picture), in
   desktop browsers and on Android where the browser supports it. Without a signal it shows a card
   instead of the last picture.
 - The parent's sound starts again when media keys or browser controls pause or mute it.
 - The picture can be enlarged up to 4× and moved on the parent device: with two fingers, a double tap,
-  the mouse, a trackpad, the keyboard or the buttons on the picture.
+  the mouse, a trackpad or the keyboard.
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
   time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on

@@ -16,8 +16,8 @@ test('devices pair through the link and stream video and sound', async ({ device
   await expect(baby.getByText('Das Elterngerät empfängt Bild und Ton.')).toBeVisible()
   await expect(baby.getByRole('img', { name: /QR-Code/ })).toBeHidden()
   // The fake microphone beeps once per second.
+  await openTray(parent, 'Geräuschalarm')
   await expect(parent.getByText(/^Jetzt [1-9]\d+$/)).toBeVisible()
-  await expect(parent.locator('.ob-col')).toHaveCount(60)
 })
 
 test('losing the baby device raises an alarm, and it reconnects without new pairing', async ({
@@ -76,7 +76,7 @@ test('a foreign device cannot take the place of an absent parent', async ({ devi
 
   const returning = await devices.open(parentDevice, '/#parent')
   await connect(returning)
-  await expect(returning.locator('.ob-state')).toHaveAttribute('data-state', /watch|loud/, {
+  await expect(returning.locator('.ob-live')).toHaveAttribute('data-state', 'watch', {
     timeout: 10_000,
   })
 })
@@ -144,7 +144,7 @@ test('the first tap on the baby door leads straight to the code, later starts to
   const again = await devices.open(parentDevice, '/')
   await expect(again.getByRole('heading', { name: 'Bereit zum Verbinden' })).toBeVisible()
   await again.getByRole('button', { name: 'Zurück' }).click()
-  await expect(again.getByRole('button', { name: /Bei dir.*Gekoppelt/ })).toBeVisible()
+  await expect(again.getByRole('button', { name: /Bei dir.*1 Verbindung/ })).toBeVisible()
   await baby.goto('/')
   await expect(baby.getByRole('heading', { name: 'Bereit zum Starten' })).toBeVisible()
 })

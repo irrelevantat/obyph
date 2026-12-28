@@ -35,19 +35,16 @@ for (const [layout, options] of Object.entries(LAYOUTS)) {
       const { babyDevice, parentDevice, baby, parent } = await pairedDevices(devices)
       await check(baby, 'baby')
       await check(parent, 'parent')
-      const picture = await parent.locator('.ob-stage').boundingBox()
-      const strip = await parent.locator('.ob-strip').boundingBox()
-      expect((picture?.y ?? 0) + (picture?.height ?? 0)).toBeLessThan(strip?.y ?? 0)
-      if (layout === 'desktop') {
-        expect((strip?.y ?? 0) + (strip?.height ?? 0)).toBeLessThanOrEqual(900)
-        const column = parent.locator('.ob-watch-picture')
-        const hidden = await column.evaluate((e) => e.scrollHeight - e.clientHeight)
-        expect(hidden, 'sound strip cut off').toBeLessThanOrEqual(0)
-      }
       await setLimit(parent, 20)
-      await expect(parent.locator('.ob-state')).toHaveAttribute('data-state', 'loud')
       await check(parent, 'parent-loud')
-      for (const title of ['Alarm', 'Bild', 'Anzeige', 'Dunkles Zimmer', 'Technik']) {
+      for (const title of [
+        'Bewegungsalarm',
+        'Alarm ohne Signal',
+        'Bild',
+        'Anzeige',
+        'Dunkles Zimmer',
+        'Technik',
+      ]) {
         await openTray(parent, title)
       }
       await parent.getByLabel('Bild aufhellen').fill('3')
@@ -62,7 +59,7 @@ for (const [layout, options] of Object.entries(LAYOUTS)) {
       await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
       await baby.close()
       await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-      await expect(parent.getByText(/Unterbrochen seit/)).toBeVisible()
+      await expect(parent.locator('.ob-live')).toHaveAttribute('data-state', 'lost')
       await check(parent, 'parent-lost')
 
       await check(await devices.open(parentDevice, '/'), 'parent-ready')

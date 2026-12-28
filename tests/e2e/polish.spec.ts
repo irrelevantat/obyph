@@ -2,6 +2,7 @@ import {
   connect,
   expect,
   expectLive,
+  openSettings,
   openTray,
   pairedDevices,
   startBaby,
@@ -34,12 +35,12 @@ test('the parent sees connection quality, and outage time with a retry button', 
   devices,
 }) => {
   const { babyDevice, baby, parent } = await pairedDevices(devices)
-  await expect(parent.getByText('Verbindung gut')).toBeVisible()
   await openTray(parent, 'Technik')
+  await expect(parent.getByText('Verbindung gut')).toBeVisible()
   await expect(parent.getByText(/Verzögerung \d+ ms · Verlust 0 %/)).toBeVisible()
   await baby.close()
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await expect(parent.getByText(/Unterbrochen seit 0:\d\d/)).toBeVisible()
+  await expect(parent.locator('.ob-live')).toHaveText(/^Kein Signal0:\d\d$/)
   await parent.getByRole('button', { name: 'Jetzt neu verbinden' }).click()
   await startBaby(devices, babyDevice)
   await expectLive(parent)
@@ -62,7 +63,7 @@ test('a pasted link pairs a Home Screen app', async ({ devices }) => {
 test('the alarm keeps the focus and does not flash with reduced motion', async ({ devices }) => {
   const { parent } = await pairedDevices(devices)
   await parent.emulateMedia({ reducedMotion: 'reduce' })
-  await openTray(parent, 'Alarm')
+  await openSettings(parent)
   const trigger = parent.getByRole('button', { name: 'Alarm testen' })
   await trigger.click()
   const acknowledge = parent.getByRole('button', { name: 'Alarm ausschalten' })
@@ -71,7 +72,9 @@ test('the alarm keeps the focus and does not flash with reduced motion', async (
   await parent.keyboard.press('Tab')
   await expect(acknowledge).toBeFocused()
   await parent.keyboard.press('Enter')
-  await expect(trigger).toBeFocused()
+  // The alarm has closed the settings, so the way back leads to the main screen.
+  await expect(trigger).toBeHidden()
+  await expect(parent.getByRole('button', { name: /^Einstellungen/ })).toBeFocused()
 })
 
 test('the theme follows the device at the start and the choice while running', async ({

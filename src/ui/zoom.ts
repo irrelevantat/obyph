@@ -48,8 +48,14 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
  * Lets the picture on a stage be enlarged and moved, on this device only. The view belongs to the
  * stage, so it outlasts reconnects and new streams, but every session starts with the whole picture.
  */
-export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
-  const { element, content, caption, actions } = stage
+export const zoomable = (
+  stage: Stage,
+  video: HTMLVideoElement,
+): Stage & {
+  /** An alarm shows the whole picture, and nothing on it can be used until it is over. */
+  lock: (locked: boolean) => void
+} => {
+  const { element, content } = stage
   /** What is on the screen now, and where a running glide leads. */
   let view = WHOLE
   let goal = WHOLE
@@ -57,19 +63,18 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
   let grip = MIDDLE
   let frame = 0
   let live = false
+  let locked = false
   let pressedAt = -Infinity
   let said: string = t.parent.wholePicture
 
-  const factor = h('span', { className: 'ob-num', hidden: true })
   const status = h('span', { className: 'ob-spoken', role: 'status' })
-  const zoomButton = (label: string, zoom: () => number) =>
-    stageButton(label, () => {
-      pressedAt = performance.now()
-      zoomTo(zoom())
-    })
-  const all = zoomButton(t.parent.showAll, () => 1)
-  const smaller = zoomButton(t.parent.smaller, () => stepZoom(goal.zoom, -1))
-  const larger = zoomButton(t.parent.larger, () => stepZoom(goal.zoom, 1))
+  /** Only there while the picture is enlarged. */
+  const all = stageButton(t.parent.wholePicture, () => {
+    pressedAt = performance.now()
+    zoomTo(1)
+  })
+
+  const usable = () => live && !locked
 
   const fill = (): Point =>
     fillOf(element.getBoundingClientRect(), { width: video.videoWidth, height: video.videoHeight })
@@ -89,16 +94,15 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
 
   const aim = (next: View) => {
     goal = next
-    const enlarged = goal.zoom > 1
-    const shown = shownZoom(goal.zoom)
-    element.classList.toggle('ob-enlarged', enlarged)
-    factor.hidden = shown === 1
-    setText(factor, factor.hidden ? '' : t.parent.closeUp(shown))
-    larger.ariaDisabled = String(shown === MAX_ZOOM)
-    if (!enlarged && [all, smaller].some((button) => button === document.activeElement)) {
-      element.focus({ preventScroll: true })
-    }
-    all.hidden = smaller.hidden = !enlarged
+    element.classList.toggle('ob-enlarged', goal.zoom > 1)
+    showButton()
+  }
+
+  const showButton = () => {
+    const hidden = !usable() || goal.zoom === 1
+    // The stage keeps the place of a focused button that disappears.
+    if (hidden && all === document.activeElement) element.focus({ preventScroll: true })
+    all.hidden = hidden
   }
 
   /** Says the factor once the picture rests, not on every step of the way. */
@@ -141,25 +145,30 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
   const zoomTo = (zoom: number) => lead(MIDDLE, MIDDLE, zoom)
 
   onGestures(element, {
-    enabled: () => live,
+    enabled: usable,
     enlarged: () => goal.zoom > 1,
     hold: () => {
+      if (locked) return
       const shape = fill()
       goal = limitView(goal, shape)
       // A thrown picture stops, but a zoom that is on its way gets there.
       if (view.zoom === goal.zoom) jump(limitView(view, shape))
     },
     move: ({ from, to, scale }) => {
+      // An alarm may come up while the fingers are still on the glass.
+      if (locked) return
       const end = reducedMotion.matches ? MAX_ZOOM : Infinity
       const zoom = Math.min(end, stretchZoom(view.zoom, scale))
       grip = to
       jump(moveView(view, fill(), toStage(from), toStage(to), zoom))
     },
     step: ({ from, to, scale }) => {
+      if (locked) return
       const zoom = settleZoom(goal.zoom * scale)
       glide(moveView(goal, fill(), toStage(from), toStage(to), zoom), WHEEL_MS)
     },
     release: ({ x, y }) => {
+      if (locked) return
       const zoom = settleZoom(view.zoom)
       if (zoom !== view.zoom) {
         glide(moveView(view, fill(), toStage(grip), toStage(grip), zoom))
@@ -172,14 +181,14 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
       } else rest()
     },
     doubleTap: (at) => {
-      if (performance.now() - pressedAt < BUTTON_MS) return
+      if (locked || performance.now() - pressedAt < BUTTON_MS) return
       if (goal.zoom > 1) glide(WHOLE)
       else lead(toStage(at), MIDDLE, CLOSE_UP)
     },
   })
 
   element.onkeydown = (event) => {
-    if (!live || event.ctrlKey || event.metaKey || event.altKey) return
+    if (!usable() || event.ctrlKey || event.metaKey || event.altKey) return
     const arrow = ARROWS[event.key]
     if (event.key === '+' || event.key === '=') zoomTo(stepZoom(goal.zoom, 1))
     else if (event.key === '-') zoomTo(stepZoom(goal.zoom, -1))
@@ -196,21 +205,31 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
 
   element.classList.add('ob-zoom')
   element.ariaKeyShortcuts = 'Plus - 0 ArrowUp ArrowDown ArrowLeft ArrowRight'
-  caption.append(' ', factor)
-  actions.append(h('div', { className: 'ob-stage-zoom' }, all, smaller, larger))
-  element.append(status)
+  element.ariaLabel = t.parent.video
+  element.append(all, status)
   aim(WHOLE)
+
+  const showUsable = () => {
+    element.tabIndex = usable() ? 0 : -1
+    showButton()
+  }
 
   return {
     ...stage,
-    set: (mode, text) => {
-      // Focused buttons disappear with the picture. The stage keeps the place until it is back.
-      const focused = actions.contains(document.activeElement)
-      stage.set(mode, text)
+    set: (mode, text, details) => {
+      stage.set(mode, text, details)
       if (live === (mode === 'live')) return
       live = mode === 'live'
-      element.tabIndex = live ? 0 : -1
-      if (focused && !live) element.focus({ preventScroll: true })
+      showUsable()
+    },
+    lock: (next) => {
+      locked = next
+      if (locked) {
+        jump(WHOLE)
+        said = t.parent.wholePicture
+        setText(status, '')
+      }
+      showUsable()
     },
   }
 }

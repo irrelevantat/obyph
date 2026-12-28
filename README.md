@@ -45,24 +45,27 @@ flowchart LR
 3. Put the baby device on a charger, point it at the baby and tap "Bildschirm abdunkeln".
 
 After a reload or restart, the app opens where the device was last time, and one tap on "Starten" or
-"Verbinden" is enough. To pair another device, use "Kopplung und Hinweis" on the start page.
+"Verbinden" is enough. The parent device lists its past connections, the latest first. "Neues Babygerät
+koppeln" adds another one and keeps the others. To let another parent device in, use "Kopplung und
+Hinweis" on the start page of the baby device.
 
 **iPhone as a Home Screen app:** links always open in Safari, which has separate storage. Copy the
 pairing link and paste it into the Home Screen app instead.
 
-**Alarms:** the app always warns when the signal is lost. Under "Alarm" you can also turn on alarms for
-noise and for motion. Motion is measured on the parent device and needs a picture, so it does not work
+**Alarms:** the app always warns when the signal is lost. The picture stays on the screen while everything
+around it flashes. In "Einstellungen" you can also turn on alarms for noise and for motion. Drag the limit in the
+history: it shows when an alarm would have gone off. Motion is measured on the parent device and needs a picture, so it does not work
 with "Nur Ton". Shadows, fans and pets can trigger it, and a still picture says nothing about how the
 baby is.
 
 **A closer look:** enlarge the picture on the parent device with two fingers or a double tap, on a
-computer with Ctrl and the mouse wheel or a double click, or with "Vergrößern" on the picture. Drag it
-to see another part. The alarms do not depend on what is shown.
+computer with Ctrl and the mouse wheel or a double click. Drag it to see another part, and tap "Ganzes
+Bild" to see everything again. The alarms do not depend on what is shown.
 
-**Dark room:** "Dunkles Zimmer" on the parent device brightens the picture and turns on a red night
+**Dark room:** "Dunkles Zimmer" in the settings of the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
-**Other windows and tabs:** "Kleines Fenster öffnen" on the picture lets it float above everything
+**Other windows and tabs:** "Kleines Fenster öffnen" in the settings under "Bild" lets the picture float above everything
 else, in browsers with picture-in-picture (Chrome, Edge, Safari on a Mac). Keep the page itself open.
 
 The interface is German by default. The start page has a switch to English.
@@ -70,8 +73,13 @@ The interface is German by default. The start page has a switch to English.
 ## Privacy model
 
 - Media is never relayed through or stored on any server. There is deliberately no TURN server.
-- Nothing is recorded. `localStorage` holds only the pairing data and UI settings; the device
-  identity key is kept in IndexedDB.
+- Nothing is recorded. The histories of noise and motion are numbers in memory and are gone when the
+  monitoring ends.
+- `localStorage` holds only UI settings and the pairing data. On the parent device these are up to eight past
+  connections: room, key, identity of the baby device, its name if you gave one, and the times of the
+  first and the last connection. **These keys give access to the baby's room.** "Bearbeiten" removes
+  one connection, and "Kopplung löschen" on the start page removes all of them.
+- The device identity key is kept in IndexedDB.
 - No analytics, no external fonts, images or scripts. A strict Content Security Policy enforces it.
 - [SECURITY.md](SECURITY.md) lists what GitHub, the Nostr relays and the STUN servers can see.
 
@@ -90,7 +98,7 @@ The interface is German by default. The start page has a switch to English.
   Wi-Fis no direct connection is possible. The same home Wi-Fi is the most reliable setup.
 - Discovery depends on public Nostr relays run by volunteers. An established connection does not
   need them any more; a reconnection does.
-- One baby device and one parent device per pairing.
+- One baby device and one parent device per pairing, and one baby device at a time.
 
 ## Local development
 

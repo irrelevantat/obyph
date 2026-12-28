@@ -215,20 +215,83 @@ input {
   }
 }
 
-/* SoundStrip */
+/* LiveTag: the live status, always on the picture. */
+.ob-live {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--space-1);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--live);
+  color: var(--on-live);
+}
+.ob-live[data-state='wait'] {
+  background: var(--delay);
+  color: var(--on-delay);
+}
+.ob-live[data-state='lost'] {
+  background: var(--lost);
+  color: var(--on-lost);
+}
+.ob-live > :empty {
+  display: none;
+}
+
+/* LastSeen */
+.ob-facts,
+.ob-facts-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--joint);
+}
+.ob-fact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  padding: 6px 12px 7px;
+  border-radius: var(--radius-control);
+  background: var(--stage);
+  color: var(--on-stage);
+}
+.ob-fact[data-now='loud'] {
+  background: var(--loud);
+  color: var(--on-loud);
+}
+.ob-fact[data-now='motion'] {
+  background: var(--motion);
+  color: var(--on-motion);
+}
+.ob-facts-list:empty,
+.ob-facts-action:empty {
+  display: none;
+}
+
+/* LimitStrip: sound or movement with the limit of its alarm */
 .ob-strip {
+  --bar: var(--loud-bar);
+  --tag: 108px;
+
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+.ob-strip[data-kind='motion'] {
+  --bar: var(--motion-bar);
+}
+.ob-strip-ends {
+  padding-right: var(--tag);
 }
 .ob-strip-plot {
   position: relative;
-  height: 150px;
+  height: 180px;
   border-radius: var(--radius-control);
   background: var(--block-sunk);
 }
 .ob-strip-cols {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--tag) 0 0;
   display: flex;
   gap: 1px;
   overflow: hidden;
@@ -246,8 +309,8 @@ input {
   bottom: 0;
   background: var(--ink-soft);
 }
-.ob-col-loud i {
-  background: var(--loud-bar);
+.ob-col-over i {
+  background: var(--bar);
 }
 .ob-col-gap::after {
   content: '';
@@ -258,6 +321,16 @@ input {
   height: 12px;
   border: 2px solid var(--ink-soft);
   border-width: 2px 0;
+}
+.ob-col .ob-shape {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  color: var(--ink);
 }
 .ob-strip-limit {
   position: absolute;
@@ -280,7 +353,7 @@ input {
 }
 .ob-strip-tag {
   position: absolute;
-  left: var(--space-1);
+  right: 0;
   top: 6px;
   padding: 3px 10px 4px;
   border-radius: var(--radius-control);
@@ -289,35 +362,6 @@ input {
 }
 .ob-strip-limit:focus-visible {
   outline-offset: -3px;
-}
-
-/* MotionMeter: movement against the limit */
-.ob-meter-row {
-  display: grid;
-  gap: var(--space-1);
-}
-.ob-meter {
-  position: relative;
-  height: 24px;
-  overflow: hidden;
-  border-radius: var(--radius-control);
-  background: var(--block-sunk);
-}
-.ob-meter i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--ink-soft);
-}
-.ob-meter-over i {
-  background: var(--loud-bar);
-}
-.ob-meter b {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  margin-left: -2px;
-  background: var(--ink);
 }
 
 /* Stage */
@@ -360,32 +404,12 @@ input {
   background: var(--on-stage);
   mix-blend-mode: multiply;
 }
-/* What is seen is written at the top, what can be done with it at the bottom. Both stay as they are
-   while the picture behind them is enlarged. */
+/* The name of the picture. The baby device calls it its own preview. */
 .ob-stage-caption {
   position: absolute;
   left: var(--space-1);
   top: var(--space-1);
-  display: flex;
-  gap: var(--joint);
 }
-.ob-stage-actions {
-  position: absolute;
-  right: calc(var(--space-1) - var(--joint) / 2);
-  bottom: 0;
-  left: calc(var(--space-1) - var(--joint) / 2);
-  display: flex;
-  /* The zoom buttons have a row of their own. If they shared it, others would move when they come
-     and go, and a quick second tap would hit the wrong one. */
-  flex-direction: column;
-  align-items: flex-end;
-}
-.ob-stage-zoom {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-/* Narrow enough for three German verbs side by side on a small phone. */
 .ob-stage-caption > *,
 .ob-stage-button > * {
   display: block;
@@ -394,10 +418,13 @@ input {
   background: var(--stage);
 }
 .ob-stage-button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: flex-end;
   min-height: var(--touch);
-  padding: 0 calc(var(--joint) / 2) var(--space-1);
+  padding: 0 var(--space-1) var(--space-1);
   border: 0;
   background: none;
   color: var(--on-stage);
@@ -405,12 +432,8 @@ input {
   text-underline-offset: 4px;
   cursor: pointer;
 }
-.ob-stage-button:not([aria-disabled='true']):active > * {
+.ob-stage-button:active > * {
   transform: translateY(2px);
-}
-.ob-stage-button[aria-disabled='true'] {
-  text-decoration: none;
-  cursor: default;
 }
 @media (hover: hover) {
   .ob-stage-button:hover {
@@ -430,25 +453,33 @@ input {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-4);
   text-align: center;
 }
+.ob-stage-details:empty,
+.ob-stage-help:empty {
+  display: none;
+}
+.ob-stage-details {
+  max-width: 34em;
+}
+.ob-stage-help .ob-button {
+  border-color: currentColor;
+  color: inherit;
+}
 
-/* A picture that can be enlarged. Until it is, one finger scrolls the page as usual. Once it is,
-   the page can only be scrolled beside it, so a phone on its side needs some room there. */
+/* A picture that can be enlarged. Nothing on this screen scrolls below it, and pulling it down must
+   not reload the page. */
 .ob-zoom {
-  width: 100%;
-  max-height: calc(100svh - var(--touch));
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 .ob-zoom[data-mode='live'] {
-  touch-action: pan-y;
+  touch-action: none;
 }
 .ob-zoom[data-mode='live'].ob-enlarged {
-  touch-action: none;
   cursor: grab;
 }
 .ob-zoom[data-mode='live'].ob-enlarged:active {
@@ -462,44 +493,179 @@ input {
   will-change: transform;
 }
 
-/* Alarm */
-.ob-alarm {
+/* WatchScreen: one tree with several views. The picture is in all of them. */
+:root:has(.ob-ws-box) {
+  overscroll-behavior: none;
+}
+.ob-ws-box {
   position: fixed;
   inset: 0;
-  z-index: 20;
-  container-type: inline-size;
+  container-type: size;
+}
+.ob-ws {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-4);
-  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4)
-    max(var(--space-4), env(safe-area-inset-bottom));
-  background: var(--lost);
-  color: var(--on-lost);
-  animation: ob-flash-lost 1s steps(1) infinite;
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--stage);
 }
-.ob-alarm[data-kind='loud'] {
-  background: var(--loud);
-  color: var(--on-loud);
-  animation-name: ob-flash-loud;
+.ob-ws-picture {
+  position: relative;
+  container: ob-picture / size;
+  min-width: 0;
+  min-height: 0;
 }
-.ob-alarm[data-kind='motion'] {
-  background: var(--motion);
-  color: var(--on-motion);
-  animation-name: ob-flash-motion;
+.ob-ws-picture > .ob-stage {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
 }
-.ob-alarm-top {
+.ob-ws-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) 0 var(--space-2);
+  pointer-events: none;
+}
+.ob-ws-top > * {
+  pointer-events: auto;
+}
+.ob-ws-top > .ob-live {
+  flex: none;
+}
+.ob-corner {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-stage);
+  cursor: pointer;
+}
+.ob-corner > span {
+  padding: 9px 12px 10px;
+  border-radius: var(--radius-control);
+  background: var(--stage);
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.ob-corner:focus-visible {
+  outline: none;
+}
+.ob-corner:focus-visible > span {
+  outline: 3px solid var(--on-stage);
+}
+.ob-ws-picture > .ob-facts {
+  position: absolute;
+  left: var(--space-1);
+  bottom: var(--space-1);
+  max-width: calc(100% - 2 * var(--space-1));
+}
+/* Room for the button in the other corner. */
+.ob-ws-picture:has(.ob-stage-button:not([hidden])) > .ob-facts {
+  max-width: calc(100% - 140px);
+}
+/* Without a picture the reason stands below the live status, and scrolls if it has to. */
+.ob-ws-picture .ob-stage-off {
+  top: calc(var(--touch) + var(--space-1));
+  padding-top: var(--space-1);
+  place-content: safe center;
+  overflow-y: auto;
+}
+.ob-ws-picture:has(> .ob-facts:not([hidden])) .ob-stage-off {
+  bottom: 80px;
+  padding-bottom: 0;
+}
+@container ob-picture (max-height: 420px) {
+  .ob-stage-off .ob-shape-l {
+    width: 32px;
+    height: 32px;
+  }
+}
+/* Settings: the picture stays on top, the panel scrolls below it. */
+.ob-ws-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--joint);
+  background: var(--ground);
+  color: var(--ink);
+}
+.ob-ws-panel .ob-tray > summary:focus-visible {
+  outline-offset: -6px;
+}
+.ob-ws[data-view='settings'] {
+  grid-template-rows: min(100cqw * var(--picture, 0.75), 42cqh) minmax(0, 1fr);
+}
+@container (min-width: 700px) or (orientation: landscape) {
+  .ob-ws[data-view='settings'] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) min(480px, 50cqw);
+  }
+}
+
+/* Alarm: everything but the picture flashes. Nothing is ever laid over it except the live status. */
+.ob-ws[data-view='alarm'] {
+  --frame-left: max(var(--alarm-frame), env(safe-area-inset-left));
+  --frame-right: max(var(--alarm-frame), env(safe-area-inset-right));
+
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--alarm-frame);
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--frame-right)
+    max(var(--alarm-frame), env(safe-area-inset-bottom)) var(--frame-left);
+}
+.ob-ws-alarm:empty {
+  display: none;
+}
+.ob-ws-alarm,
+.ob-ws-alarm > .ob-alarm {
+  display: contents;
+}
+.ob-ws[data-view='alarm'] .ob-alarm-words {
+  grid-row: 1;
+}
+.ob-ws[data-view='alarm'] .ob-ws-picture {
+  grid-row: 2;
+  align-self: center;
+  height: min(100%, (100cqw - var(--frame-left) - var(--frame-right)) * var(--picture, 0.75));
+}
+.ob-ws[data-view='alarm'] .ob-alarm-ack {
+  grid-row: 3;
+}
+.ob-ws[data-view='alarm'] .ob-stage {
+  border-radius: var(--radius-block);
 }
 .ob-alarm-words {
-  align-self: end;
   display: grid;
-  gap: var(--space-2);
-  max-width: 760px;
+  gap: var(--space-1);
+}
+.ob-alarm-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ob-alarm-title .alarm {
+  font-size: 40px;
+  line-height: 1;
+}
+.ob-alarm-title .ob-shape {
+  width: 60px;
+  height: 60px;
 }
 .ob-alarm-extra:empty {
   display: none;
+}
+.ob-nowrap {
+  white-space: nowrap;
 }
 .ob-alarm-ack {
   min-height: 112px;
@@ -510,22 +676,85 @@ input {
   font-size: 24px;
   cursor: pointer;
 }
-.ob-alarm[data-kind='loud'] .ob-alarm-ack {
-  background: var(--on-loud);
-  color: var(--loud);
-}
-.ob-alarm[data-kind='motion'] .ob-alarm-ack {
-  background: var(--on-motion);
-  color: var(--motion);
-}
 .ob-alarm-ack:focus-visible {
   outline-color: currentColor;
   outline-offset: -10px;
 }
-@container (max-width:480px) {
-  .ob-alarm-words .alarm {
-    font-size: 48px;
+@container (min-width: 700px) or (orientation: landscape) {
+  .ob-ws[data-view='alarm'] {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(260px, 30cqw, 420px);
+    gap: var(--alarm-frame) var(--space-4);
+    padding-top: max(var(--alarm-frame), 3cqh, env(safe-area-inset-top));
+    padding-bottom: max(var(--alarm-frame), 3cqh, env(safe-area-inset-bottom));
   }
+  .ob-ws[data-view='alarm'] .ob-ws-picture {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    height: auto;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-words {
+    grid-area: 1 / 2;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-ack {
+    grid-area: 2 / 2;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* A phone on its side: the words and the button share little height. */
+@container (max-height: 480px) and (orientation: landscape) {
+  .ob-ws[data-view='alarm'] .ob-alarm-title {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title .alarm {
+    font-size: 32px;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title .ob-shape {
+    width: 32px;
+    height: 32px;
+  }
+}
+.ob-flash {
+  background: var(--lost);
+  color: var(--on-lost);
+  animation: ob-flash-lost 1s steps(1) infinite;
+}
+.ob-flash[data-kind='loud'] {
+  background: var(--loud);
+  color: var(--on-loud);
+  animation-name: ob-flash-loud;
+}
+.ob-flash[data-kind='motion'] {
+  background: var(--motion);
+  color: var(--on-motion);
+  animation-name: ob-flash-motion;
+}
+.ob-flash[data-kind='loud'] .ob-alarm-ack {
+  background: var(--on-loud);
+  color: var(--loud);
+}
+.ob-flash[data-kind='motion'] .ob-alarm-ack {
+  background: var(--on-motion);
+  color: var(--motion);
+}
+/* Only for the test before connecting, when there is no picture yet. */
+.ob-alarm-full {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4)
+    max(var(--space-4), env(safe-area-inset-bottom));
 }
 /* One change per second: far below the three per second that can trigger seizures. */
 @keyframes ob-flash-lost {
@@ -542,6 +771,25 @@ input {
   50% {
     background: var(--motion-flash);
   }
+}
+
+/* ConnectionList */
+.ob-connections {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-connection {
+  display: grid;
+  gap: var(--space-3);
+}
+.ob-connection-text {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.ob-connection .ob-actions {
+  align-items: center;
 }
 
 /* SleepScreen */
@@ -882,14 +1130,18 @@ input {
     animation: none;
   }
   .ob-button:active,
-  .ob-stage-button:not([aria-disabled='true']):active > * {
+  .ob-stage-button:active > * {
     transform: none;
   }
-  /* No flashing: a still colour inside a heavy frame. */
-  .ob-alarm,
-  .ob-alarm[data-kind='loud'],
-  .ob-alarm[data-kind='motion'] {
+  /* No flashing: a still colour, and a heavy frame around the picture. */
+  .ob-flash,
+  .ob-flash[data-kind] {
     animation: none;
+  }
+  .ob-ws[data-view='alarm'] .ob-stage {
+    outline: 10px solid var(--stage);
+  }
+  .ob-alarm-full {
     border: 20px solid currentColor;
   }
 }

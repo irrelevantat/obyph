@@ -1,37 +1,47 @@
 # Design
 
-The design system of the app. Tokens are in `src/styles/tokens.css`, components in
-`src/styles/components.css`, `src/ui/components.ts` and `src/ui/watching.ts`, page layout in
-`src/styles/layout.css`.
+The design system of the app, version 2. Tokens are in `src/styles/tokens.css`, components in
+`src/styles/components.css`, `src/ui/components.ts`, `src/ui/watching.ts`, `src/ui/watch-screen.ts`,
+`src/ui/limit-strip.ts` and `src/ui/connection-list.ts`, page layout in `src/styles/layout.css`.
 
 A baby monitor is read by someone half asleep, across a dark room, in one second. obyph answers one question first, **is it still watching?**, and everything else waits behind it.
 
 ## Principles
 
-1. **State is a shape.** Disc, dome, triangle, hollow square. The shape alone must be enough: in the red theme, for color-blind eyes, from the other side of the bed.
-2. **Quiet is dark, urgent is bright.** At night `watch` barely glows. `loud` and `lost` light up the room.
-3. **Only a signal moves.** The disc in `StateBlock` beats when a heartbeat arrives. No heartbeat, no motion. Nothing else on a running screen moves by itself. The picture moves only when someone moves it.
-4. **Say what the app knows.** It knows signal and loudness. It does not know whether the baby is well.
-5. **Words, not icons.** Every action is written out.
+1. **The picture never leaves the screen.** Not for an alarm, not for the settings. Things go around it, never over it.
+2. **Everything but the picture alarms.** The rest of the screen flashes, so the alarm is loud and the baby stays in view and audible.
+3. **One screen, one button.** While watching there are the picture, the live status, the last sound and the last movement. Everything that can be set is behind „Einstellungen“.
+4. **State is a shape and a word.** Color alone is never enough: not in the red theme, not for color-blind eyes.
+5. **Only a signal moves.** The disc in `LiveTag` beats when a heartbeat arrives. No heartbeat, no motion.
+6. **Say what the app knows.** It knows signal, loudness and movement. It does not know whether the baby is well.
+7. **Words, not icons.** Every action is written out.
 
-## The four states
+## Live status
 
-| State     | Shape         | Fill and ink        | Word        | When                                              |
-| --------- | ------------- | ------------------- | ----------- | ------------------------------------------------- |
-| Watching  | Disc          | `watch`, `on-watch` | Ruhig       | Signal with a working microphone, below the limit |
-| Waiting   | Dome          | `wait`, `on-wait`   | Verbinde …  | Not monitoring yet                                |
-| Loud      | Triangle      | `loud`, `on-loud`   | Laut        | Above the limit                                   |
-| No signal | Hollow square | `lost`, `on-lost`   | Kein Signal | Signal or microphone gone                         |
+| Color  | Shape         | Tokens              | Word                           | When                               |
+| ------ | ------------- | ------------------- | ------------------------------ | ---------------------------------- |
+| Green  | Disc          | `live`, `on-live`   | Live                           | Picture and sound arrive now       |
+| Orange | Dome          | `delay`, `on-delay` | Verzögert, Verbinde …, Nur Ton | Late, not yet there, or incomplete |
+| Red    | Hollow square | `lost`, `on-lost`   | Kein Signal                    | Signal or microphone gone          |
 
-Movement is an alarm, not a state: a double chevron on `motion` with `on-motion`, and the word „Bewegung“. It appears only in `Alarm`.
+`LiveTag` sits in the upper left corner of the picture in every view. The baby device and the notices show the same shapes on the calmer `watch` and `wait`.
 
-Always show shape, word and color together. Never reuse these fills or shapes for anything that is not a state.
+## Alarms
+
+| Alarm     | Shape          | Tokens                                | Word        |
+| --------- | -------------- | ------------------------------------- | ----------- |
+| Sound     | Triangle       | `loud`, `on-loud`, `loud-flash`       | Es ist laut |
+| Movement  | Double chevron | `motion`, `on-motion`, `motion-flash` | Bewegung    |
+| No signal | Hollow square  | `lost`, `on-lost`, `lost-flash`       | Kein Signal |
+
+Never reuse these fills or shapes for anything else.
 
 ## Color
 
 - Color is a ground, never a text color. Text is `ink` or `ink-soft`; on a colored block it is that block's `on-…` token.
 - `ground` shows only as the joint between blocks and behind titles. Everything else sits on `block`; controls sink into `block-sunk`.
 - `go` marks the single step forward on a screen and controls that are switched on.
+- `watch` barely glows at night on purpose. `live` is brighter, because it is small and has to read as green.
 - The night theme is warm and has almost no blue. Use it by default on running screens.
 - The day theme follows the device setting on the start and pairing screens.
 - The red theme is a choice under „Anzeige“. It is almost pure red light, so eyes stay used to the dark, and it tints the camera picture as well. Only the QR code stays white. It has no color difference to rely on, which is why the shapes carry the meaning.
@@ -41,7 +51,7 @@ Always show shape, word and color together. Never reuse these fills or shapes fo
 
 - Gabarito (`font-display`) for `alarm`, `state`, `title` and `block-title`. It is round and heavy like the shapes.
 - Atkinson Hyperlegible Next (`font-text`) for everything that is read. It was drawn for low vision, and tired eyes at 3 a.m. are close to that.
-- One `state` or one `alarm` per screen, never both.
+- `state` appears only on the baby device, `alarm` only during an alarm.
 - Nothing is smaller than `note` (16px). Instructions are `body` (18px).
 - Numbers that change use tabular figures (`ob-num`).
 - Both fonts are files under `src/fonts/` with an open license. Serve them from the app's own origin.
@@ -49,41 +59,42 @@ Always show shape, word and color together. Never reuse these fills or shapes fo
 ## Space and form
 
 - A screen is a pile of blocks with `joint` (4px) between them. Blocks touch, they do not float: no shadows, no borders around blocks, no nested cards.
-- On phones the pile sits at the bottom edge with the state on top. On wide screens the picture is left, state and settings right.
+- The running parent screen is the exception: there the picture fills everything on black `stage`, and `WatchScreen` places the rest.
+- During an alarm at least `alarm-frame` (16px) of flashing color surrounds the picture.
+- On other phone screens the pile sits at the bottom edge.
 - `radius-block` for blocks, `radius-control` for everything inside them.
 - The go button is square at the back and round at the front. No other button has that form.
 - Anything that can be tapped is at least `touch` (60px) high. The button that ends an alarm is 112px.
-- The focus ring is 3px solid `focus`, 3px away from the control. On the stage it is `on-stage` and touches the label, because the picture around it can have any color.
-- What lies on the picture covers as little of it as possible: a label is only as large as its words. A button there is still 60px high, but the rest of it is invisible.
+- The focus ring is 3px solid `focus`, 3px away from the control. On the stage it is `on-stage`, because the picture around it can have any color.
 
 ## Motion
 
 - The beat takes half a second. Trigger it from real heartbeats, not from a timer.
+- An enlarged picture follows the fingers, and rolls to a stop when it is thrown. After a key or a double tap it glides for a quarter of a second, so it stays clear which part is seen. With reduced motion it neither rolls nor glides.
 - The alarm changes color once per second, never faster.
-- An enlarged picture follows the fingers, and rolls to a stop when it is thrown. After a button, a key or a double tap it glides for a quarter of a second, so it stays clear which part is seen. With reduced motion it neither rolls nor glides.
-- With reduced motion there is no beat and the alarm stands still in a 20px frame. „Letztes Signal vor 1 Sekunde“ carries the same information.
+- With reduced motion there is no beat and the alarm color stands still, with a 10px frame around the picture. `LiveTag` still changes its color, shape and word.
 
 ## Words
 
-The interface is German first and says „du“. Write short main clauses, with a verb and an object on every button. On the picture the verb is enough, because the button lies on its object: „Vergrößern“.
+The interface is German first and says „du“. Write short main clauses, with a verb and an object on every button.
 
-| Write                        | Not                          |
-| ---------------------------- | ---------------------------- |
-| Ruhig                        | Alles gut                    |
-| Es ist laut                  | Das Baby schreit             |
-| Kein Signal                  | Fehler: Verbindung verloren! |
-| Letztes Signal vor 1 Sekunde | Live                         |
-| Bildschirm abdunkeln         | Dimmen                       |
-| Beim Baby / Bei dir          | Sender / Empfänger           |
+| Write                         | Not                           |
+| ----------------------------- | ----------------------------- |
+| Es ist laut                   | Das Baby schreit              |
+| Kein Signal                   | Fehler: Verbindung verloren!  |
+| Live, Verzögert 5 s           | Letztes Signal vor 5 Sekunden |
+| Letzte Bewegung vor 3 Minuten | Baby schläft seit 3 Minuten   |
+| Bildschirm abdunkeln          | Dimmen                        |
+| Beim Baby / Bei dir           | Sender / Empfänger            |
 
 - A problem names what is wrong and then what to do: „Kein Zugriff auf Kamera und Mikrofon. Erlaube beides im Browser und versuch es noch einmal.“
 - No exclamation marks, not even in an alarm. No emoji.
 - Technical values belong in a `note` next to the plain word: „Mittel“, then „15 Bilder/s“.
-- In English: Quiet, Connecting …, Loud, No signal; With the baby, With you.
+- In English: Live, Delayed, Connecting …, It is loud, Movement, No signal; With the baby, With you.
 
 ## Iconography
 
-There is no icon set. The four state shapes, the double chevron of the motion alarm and the two door forms are the only pictograms, and each has one meaning. The mark is in `docs/logo/`.
+There is no icon set. The five shapes for status and alarms and the two door forms are the only pictograms, and each has one meaning. The mark is in `docs/logo/`.
 
 ## Screens and flow
 
@@ -99,44 +110,37 @@ Four moments, each with one job.
 
 The baby device shows `StateBlock` in `wait` and the `PairingCard`. When the parent device connects, the card disappears and the state changes to `watch`.
 
-On the parent device, `Field` accepts a pasted link. An iPhone Home Screen app needs this.
+On the parent device, `Field` accepts a pasted link. An iPhone Home Screen app needs this. The connection enters the list of past connections as soon as it has worked once. Until then it waits on top of the list as „Neues Babygerät“, with the go button.
 
 ### 3. Get ready
 
-One go button, „Verbinden“ or „Starten“, at the bottom edge. „Alarm testen“ stands above it. The notice to keep the screen on is shown here, before it matters.
+**Parent device:** `ConnectionList`, latest first. One tap on „Verbinden“ is enough, without a QR code. „Neues Babygerät koppeln“ and „Alarm testen“ stand below.
+
+**Baby device:** one go button, „Starten“.
+
+Both show the notice to keep the screen on here, before it matters.
 
 ### 4. Watch
 
-**Parent device**, from top to bottom: `StateBlock`, `Stage`, `SoundStrip`, then these trays:
+**Parent device:** `WatchScreen` with the picture, `LiveTag`, `LastSeen` and „Einstellungen“. Nothing else.
 
-| Tray           | Holds                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------- |
-| Alarm          | Noise alarm, motion alarm with its live measurement, seconds without signal, test alarm |
-| Bild           | Sound only, low, medium, high                                                           |
-| Dunkles Zimmer | Brighten the picture, red night light                                                   |
-| Anzeige        | Night, day or red theme                                                                 |
-| Technik        | Connection values, camera values, the experimental night modes                          |
+The settings open next to the picture, below it on phones:
 
-If something fails, `StateBlock` says so and offers the one action that helps. The picture disappears at once.
+| Tray              | Holds                                                          |
+| ----------------- | -------------------------------------------------------------- |
+| Geräuschalarm     | On or off, `LimitStrip`, how long it must be loud              |
+| Bewegungsalarm    | On or off, `LimitStrip`, how long something must move          |
+| Alarm ohne Signal | Seconds without a signal                                       |
+| Bild              | Quality, small floating window                                 |
+| Dunkles Zimmer    | Brighten the picture, red night light                          |
+| Anzeige           | Night, day or red theme                                        |
+| Technik           | Connection values, camera values, the experimental night modes |
+| Always open       | „Alarm testen“, „Überwachung beenden“                          |
 
-`Stage` says at the top what is seen: „Live“, and „Ausschnitt 2,5×“ as long as a part of the picture is out of sight. At the bottom are its buttons (`stageButton`). Neither changes its size with the picture, and both disappear with it.
-
-„Kleines Fenster öffnen“ has its own row above the zoom buttons, so that no button moves when others appear. It shows the picture in a floating window. Without a live picture that window is a card with shape and words on the fill of the state, because nothing else is near it to tell the state.
-
-**Baby device**: `StateBlock`, its own preview, „Bildschirm abdunkeln“ as the go button, then switch camera and show the QR code. In the dark only `SleepScreen` is visible.
+**Baby device:** `StateBlock`, its own preview, „Bildschirm abdunkeln“ as the go button, then switch camera and show the QR code. In the dark only `SleepScreen` is visible.
 
 ### Alarm
 
-`Alarm` covers either screen of the parent device until someone turns it off. It has three kinds:
+The picture stays, and everything around it flashes until someone turns the alarm off. After that comes the main screen, with a note such as „Alarm pausiert noch 40 Sekunden“.
 
-| Alarm  | Shape          | Fill     | Word        | Sound                  |
-| ------ | -------------- | -------- | ----------- | ---------------------- |
-| Loss   | Hollow square  | `lost`   | Kein Signal | Harsh two-tone siren   |
-| Noise  | Triangle       | `loud`   | Es ist laut | Fast rising chime      |
-| Motion | Double chevron | `motion` | Bewegung    | Two long falling tones |
-
-Loss replaces noise, and noise replaces motion. An alarm that cannot work says so: „Bewegungsalarm nicht aktiv“.
-
-`MotionMeter` shows the movement of the last second against the limit. Above it, the bar takes the color of the loud columns in `SoundStrip`.
-
-After a noise or motion alarm the next one waits a minute; the state block says so: „Geräuschalarm pausiert noch 40 Sekunden“.
+Without a signal there is no live picture. The screen says since when, and the picture returns by itself.

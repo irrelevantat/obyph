@@ -7,8 +7,10 @@ export const HEARTBEAT_MS = 1000
 
 export const LOSS_SECONDS = { min: 5, max: 60, default: 10 }
 
-export const NOISE_LEVEL = { min: 5, max: 95, default: 60 }
+export const NOISE_LEVEL = { min: 5, max: 95, default: 60, step: 1 }
 export const NOISE_SECONDS = { min: 0.5, max: 10, step: 0.5, default: 1.5 }
+/** Share of the picture that has to change. */
+export const MOTION_LEVEL = { min: 0.005, max: 0.25, default: 0.03, step: 0.005 }
 export const MOTION_SECONDS = { min: 1, max: 10, step: 0.5, default: 2 }
 
 /** Without a heartbeat for this long, the parent no longer claims to be watching. */

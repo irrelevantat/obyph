@@ -1,5 +1,16 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, pairedDevices, pairingLink, startBaby, test } from './fixtures'
+import {
+  change,
+  closeSettings,
+  expect,
+  expectLive,
+  openTray,
+  pairedDevices,
+  pairingLink,
+  roomCamera,
+  startBaby,
+  test,
+} from './fixtures'
 
 /** Keeps the alarm's element, which is not part of the page, and counts Web Audio tones. */
 const observe = (context: BrowserContext, blocked = false) =>
@@ -65,4 +76,22 @@ test('the loss alarm sounds through the element that "Verbinden" unlocked', asyn
   await baby.close()
   await expect(parent.getByRole('alertdialog', { name: 'Kein Signal' })).toBeVisible()
   await expect.poll(() => read(parent)).toEqual({ playing: true, duration: 1.5, tones: 0 })
+})
+
+test('a noise alarm soon leaves gaps in which the baby can be heard', async ({ devices }) => {
+  const { baby, parent } = await pairedDevices(devices, roomCamera, observe)
+  await openTray(parent, 'Geräuschalarm')
+  await parent.getByLabel('Alarm bei Geräuschen').check()
+  await closeSettings(parent)
+  await change(baby, { sound: 0.8 })
+  await expect(parent.getByRole('alertdialog', { name: 'Es ist laut' })).toBeVisible()
+  const start = Date.now()
+  await expect.poll(() => read(parent)).toEqual({ playing: true, duration: 1.5, tones: 0 })
+  await expect
+    .poll(async () => (await read(parent)).duration, { intervals: [100], timeout: 15_000 })
+    .toBe(4)
+  expect(Date.now() - start).toBeGreaterThan(9000)
+  await expect.poll(async () => (await read(parent)).playing).toBe(true)
+  // The sound of the baby goes on all the time.
+  await expectLive(parent)
 })

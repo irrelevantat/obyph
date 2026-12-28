@@ -5,12 +5,32 @@ import type { Theme } from './theme'
 /** Which of the two alarms are paused. */
 export type Paused = 'noise' | 'motion' | 'both'
 
-/** A share from 0 to 1 as a number of percent. */
-const percent = (share: number): number => Math.round(share * 100)
+/** A share from 0 to 1 in percent, with one decimal at most. */
+const percent = (share: number): string => number(Math.round(share * 1000) / 10)
 
-const sentence = (parts: (string | false)[]): string => {
-  const text = parts.filter(Boolean).join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
+type Unit = [one: string, many: string]
+type Units = [second: Unit, minute: Unit, hour: Unit]
+
+const DE_UNITS: Units = [
+  ['Sekunden', 'Sekunden'],
+  ['Minute', 'Minuten'],
+  ['Stunde', 'Stunden'],
+]
+const EN_UNITS: Units = [
+  ['seconds', 'seconds'],
+  ['minute', 'minutes'],
+  ['hour', 'hours'],
+]
+
+/** Below a minute in steps of ten seconds, so that the text does not change all the time. */
+const timeSpan = (seconds: number, [second, minute, hour]: Units): string => {
+  const [value, [one, many]] =
+    seconds < 60
+      ? [Math.max(1, Math.floor(seconds / 10)) * 10, second]
+      : seconds < 3600
+        ? [Math.floor(seconds / 60), minute]
+        : [Math.floor(seconds / 3600), hour]
+  return `${value} ${value === 1 ? one : many}`
 }
 
 const number = (value: number): string => value.toLocaleString(t.locale)
@@ -30,14 +50,21 @@ const de = {
     babyHint: 'Filmt und hört zu.',
     parentHint: 'Zeigt das Bild und schlägt Alarm.',
     paired: 'Gekoppelt',
-    unpaired: 'Nicht gekoppelt',
+    connections: (count: number) => (count === 1 ? '1 Verbindung' : `${count} Verbindungen`),
     manage: 'Kopplung und Hinweis',
     manageValue: (paired: boolean) =>
       `${paired ? 'Gekoppelt' : 'Nicht gekoppelt'}. Kein geprüftes Sicherheitsprodukt.`,
     resetHint:
-      'Löscht die Kopplung auf diesem Gerät. Der alte Link gilt nicht mehr, sobald du auch das Gerät beim Baby zurücksetzt. Danach koppelst du beide Geräte neu.',
+      'Löscht die Kopplung und alle Verbindungen auf diesem Gerät. Ein alter Link gilt nicht mehr, sobald du auch das Gerät beim Baby zurücksetzt. Danach koppelst du die Geräte neu.',
     reset: 'Kopplung löschen',
-    resetDone: 'Kopplung gelöscht. Koppel die Geräte jetzt neu.',
+    resetDone: (connections: number) =>
+      `${
+        connections === 0
+          ? 'Kopplung gelöscht.'
+          : connections === 1
+            ? 'Kopplung und 1 Verbindung gelöscht.'
+            : `Kopplung und alle ${connections} Verbindungen gelöscht.`
+      } Koppel die Geräte jetzt neu.`,
     disclaimer: 'Experimentelles Projekt, kein geprüftes Medizin- oder Sicherheitsprodukt.',
   },
 
@@ -119,6 +146,27 @@ const de = {
     default: 'Kamera oder Mikrofon ist nicht gestartet. Versuch es noch einmal.',
   } as Record<string, string> & { default: string },
 
+  connections: {
+    pair: 'Neues Babygerät koppeln',
+    newOne: 'Neues Babygerät',
+    never: 'Noch nicht verbunden',
+    unnamed: 'Babygerät',
+    since: (day: string) => `Babygerät vom ${day}`,
+    today: (time: string) => `Zuletzt verbunden heute um ${time} Uhr`,
+    yesterday: (time: string) => `Zuletzt verbunden gestern um ${time} Uhr`,
+    before: (day: string, time: string) => `Zuletzt verbunden am ${day} um ${time} Uhr`,
+    earlier: 'Früher verbunden',
+    edit: 'Bearbeiten',
+    editTitle: 'Verbindung bearbeiten',
+    editText:
+      'Der Name hilft dir, mehrere Babygeräte zu unterscheiden. Er bleibt auf diesem Gerät.',
+    name: 'Name',
+    save: 'Speichern',
+    remove: 'Verbindung entfernen',
+    removeNew: 'Entfernen',
+    deleted: 'Wurde die Kopplung am Babygerät gelöscht, scanne dort den neuen QR-Code.',
+  },
+
   parent: {
     linkTitle: 'Noch nicht gekoppelt',
     needLink:
@@ -133,17 +181,11 @@ const de = {
     connect: 'Verbinden',
     stopLong: 'Überwachung beenden',
 
-    connecting: 'Verbinde …',
-    notActive: 'Die Überwachung ist noch nicht aktiv.',
-    quiet: 'Ruhig',
-    loud: 'Laut',
-    loudDetail: (level: number, limit: number) => `Lautstärke ${level}, Grenze ${limit}.`,
-    lost: 'Kein Signal',
-    lostFor: (duration: string) => `Unterbrochen seit ${duration} Minuten. Neuer Versuch läuft.`,
+    settings: (hints: number) =>
+      hints === 0
+        ? 'Einstellungen'
+        : `Einstellungen, ${hints} ${hints === 1 ? 'Hinweis' : 'Hinweise'}`,
     noMic: 'Das Mikrofon des Babygeräts liefert keinen Ton. Prüfe das Babygerät.',
-    late: 'Warte',
-    lastSignal: (seconds: number) =>
-      `Letztes Signal vor ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
     paused: (which: Paused, seconds: number) =>
       `${
         {
@@ -152,35 +194,23 @@ const de = {
           both: 'Geräusch- und Bewegungsalarm pausieren',
         }[which]
       } noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
-    muted: 'Ton ist aus',
-    mutedDetail: 'Der Browser spielt den Ton erst nach einem Tippen ab.',
     enableSound: 'Ton einschalten',
+    lastPicture: (time: string) => `Letztes Bild um ${time} Uhr`,
     retry: 'Jetzt neu verbinden',
     noCamera: 'Die Kamera des Babygeräts liefert kein Bild. Prüfe das Babygerät.',
 
     video: 'Live-Bild vom Babygerät',
-    live: 'Live',
-    larger: 'Vergrößern',
-    smaller: 'Verkleinern',
-    showAll: 'Alles zeigen',
     closeUp: (zoom: number) => `Ausschnitt ${number(zoom)}×`,
     wholePicture: 'Ganzes Bild',
     sounds: 'Geräusche',
     soundNow: (level: number) => `Jetzt ${level}`,
-    limit: 'Grenze',
-    from: 'vor 30 Minuten',
-    to: 'jetzt',
 
-    alarm: 'Alarm',
-    alarmValue: (limit: number | null, motion: 'off' | 'on' | 'inactive', seconds: number) =>
-      sentence([
-        limit !== null && `ab Lautstärke ${limit}`,
-        motion === 'on' && 'bei Bewegung',
-        motion === 'inactive' && 'Bewegungsalarm nicht aktiv',
-        `ohne Signal nach ${seconds} Sekunden`,
-      ]),
+    noiseTitle: 'Geräuschalarm',
+    noiseValue: (limit: number) => `An, ab Lautstärke ${limit}`,
+    lossTitle: 'Alarm ohne Signal',
+    lossValue: (seconds: number) => `Nach ${seconds} Sekunden`,
     noiseAlarm: 'Alarm bei Geräuschen',
-    noiseHint: 'Die Grenze ziehst du bei „Geräusche“, am besten bei ruhigem Zimmer.',
+    noiseHint: 'Die Grenze ziehst du am besten, wenn es im Zimmer ruhig ist.',
     noiseSeconds: 'Mindestens so lange laut',
     lossSeconds: 'Alarm ohne Signal nach',
     seconds: (seconds: number) => `${number(seconds)} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`,
@@ -228,7 +258,52 @@ const de = {
     appliedAudio: 'Babygerät sendet: nur Ton',
   },
 
+  /** The live status on the picture. */
+  live: {
+    live: 'Live',
+    late: 'Verzögert',
+    connecting: 'Verbinde …',
+    soundOnly: 'Nur Ton',
+    muted: 'Ton ist aus',
+    lost: 'Kein Signal',
+    noSound: 'Kein Ton',
+    seconds: (seconds: number) => `${seconds} s`,
+  },
+
+  /** The history with the limit of an alarm on it. */
+  strip: {
+    limit: 'Grenze',
+    from: (seconds: number) => `vor ${timeSpan(seconds, DE_UNITS)}`,
+    to: 'jetzt',
+    verdict: (alarms: number, seconds: number) =>
+      `Mit dieser Grenze: ${alarms === 0 ? 'kein Alarm' : alarms === 1 ? '1 Alarm' : `${alarms} Alarme`} in ${timeSpan(seconds, DE_UNITS)}.`,
+    empty: 'Noch keine Messung.',
+  },
+
+  /** The last sound and the last movement on the main screen. */
+  facts: {
+    loud: {
+      label: 'Letztes Geräusch',
+      current: 'Geräusch',
+      none: (time: string) => `keins seit ${time} Uhr`,
+    },
+    motion: {
+      label: 'Letzte Bewegung',
+      current: 'Bewegung',
+      none: (time: string) => `keine seit ${time} Uhr`,
+    },
+    now: 'jetzt',
+    unmeasured: 'nicht messbar',
+    ago: (seconds: number) => `vor ${timeSpan(seconds, DE_UNITS)}`,
+  },
+
   motion: {
+    title: 'Bewegungsalarm',
+    strip: 'Bewegung im Bild',
+    share: (share: number) => `${percent(share)} %`,
+    now: (share: number) => `Jetzt ${percent(share)} %`,
+    trayValue: (share: number, active: boolean) =>
+      `An, ab ${percent(share)} % des Bildes${active ? '' : ', aber nicht aktiv'}`,
     alarm: 'Alarm bei Bewegung',
     hint: 'Dieses Gerät vergleicht dafür das Bild. Bei „Nur Ton“ oder ohne Bild ist der Alarm nicht aktiv.',
     warning:
@@ -242,12 +317,6 @@ const de = {
       failed:
         'Der Bewegungsalarm ist nicht aktiv, weil dieser Browser das Bild nicht auswerten kann. Nimm einen anderen Browser.',
     },
-    sensitivity: 'Empfindlichkeit',
-    sensitivities: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
-    from: (share: number) => `ab ${percent(share)} %`,
-    value: (now: number, highest: number) =>
-      `Bewegung jetzt auf ${percent(now)} % des Bildes, in der letzten Minute höchstens ${percent(highest)} %.`,
-    noValue: 'Noch keine Messung.',
     seconds: 'Bewegung mindestens',
   },
 
@@ -361,7 +430,8 @@ const de = {
     noise: 'Es ist laut',
     noiseHint: (level: number, limit: number) => `Lautstärke ${level}, deine Grenze ist ${limit}.`,
     motion: 'Bewegung',
-    motionHint: (share: number) => `Im Bild bewegt sich etwas, auf ${percent(share)} % der Fläche.`,
+    motionHint: (share: number, limit: number) =>
+      `Auf ${percent(share)} % des Bildes, deine Grenze ist ${percent(limit)} %.`,
     test: 'Testalarm',
     testHint: 'So klingt der Alarm. Ist er laut genug?',
     ack: 'Alarm ausschalten',
@@ -383,13 +453,20 @@ const en: typeof de = {
     babyHint: 'Films and listens.',
     parentHint: 'Shows the picture and raises the alarm.',
     paired: 'Paired',
-    unpaired: 'Not paired',
+    connections: (count) => (count === 1 ? '1 connection' : `${count} connections`),
     manage: 'Pairing and safety note',
     manageValue: (paired) => `${paired ? 'Paired' : 'Not paired'}. Not a certified safety device.`,
     resetHint:
-      'Deletes the pairing on this device. The old link stops working once you also reset the device with the baby. After that you pair both devices again.',
+      'Deletes the pairing and all connections on this device. An old link stops working once you reset the device with the baby too. Then pair the devices again.',
     reset: 'Delete pairing',
-    resetDone: 'Pairing deleted. Pair the devices again now.',
+    resetDone: (connections) =>
+      `${
+        connections === 0
+          ? 'Pairing deleted.'
+          : connections === 1
+            ? 'Pairing and 1 connection deleted.'
+            : `Pairing and all ${connections} connections deleted.`
+      } Pair the devices again now.`,
     disclaimer: 'Experimental project, not a certified medical or safety device.',
   },
 
@@ -464,6 +541,26 @@ const en: typeof de = {
     default: 'The camera or microphone did not start. Try again.',
   },
 
+  connections: {
+    pair: 'Pair a new baby device',
+    newOne: 'New baby device',
+    never: 'Not connected yet',
+    unnamed: 'Baby device',
+    since: (day) => `Baby device from ${day}`,
+    today: (time) => `Last connected today at ${time}`,
+    yesterday: (time) => `Last connected yesterday at ${time}`,
+    before: (day, time) => `Last connected on ${day} at ${time}`,
+    earlier: 'Connected earlier',
+    edit: 'Edit',
+    editTitle: 'Edit connection',
+    editText: 'The name helps you tell several baby devices apart. It stays on this device.',
+    name: 'Name',
+    save: 'Save',
+    remove: 'Remove connection',
+    removeNew: 'Remove',
+    deleted: 'If the pairing was deleted on the baby device, scan its new QR code.',
+  },
+
   parent: {
     linkTitle: 'Not paired yet',
     needLink:
@@ -478,49 +575,30 @@ const en: typeof de = {
     connect: 'Connect',
     stopLong: 'Stop monitoring',
 
-    connecting: 'Connecting …',
-    notActive: 'Monitoring is not active yet.',
-    quiet: 'Quiet',
-    loud: 'Loud',
-    loudDetail: (level, limit) => `Loudness ${level}, limit ${limit}.`,
-    lost: 'No signal',
-    lostFor: (duration) => `Interrupted for ${duration} minutes. Trying again.`,
+    settings: (hints) =>
+      hints === 0 ? 'Settings' : `Settings, ${hints} ${hints === 1 ? 'notice' : 'notices'}`,
     noMic: 'The microphone of the baby device delivers no sound. Check the baby device.',
-    late: 'Waiting',
-    lastSignal: (seconds) => `Last signal ${seconds} ${seconds === 1 ? 'second' : 'seconds'} ago.`,
     paused: (which, seconds) =>
       `${
         { noise: 'Noise alarm', motion: 'Motion alarm', both: 'Noise and motion alarm' }[which]
       } paused for another ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
-    muted: 'Sound is off',
-    mutedDetail: 'The browser plays sound only after a tap.',
     enableSound: 'Turn on sound',
+    lastPicture: (time) => `Last picture at ${time}`,
     retry: 'Reconnect now',
     noCamera: 'The camera of the baby device delivers no picture. Check the baby device.',
 
     video: 'Live picture from the baby device',
-    live: 'Live',
-    larger: 'Zoom in',
-    smaller: 'Zoom out',
-    showAll: 'Show all',
     closeUp: (zoom) => `Close-up ${number(zoom)}×`,
     wholePicture: 'Whole picture',
     sounds: 'Sounds',
     soundNow: (level) => `Now ${level}`,
-    limit: 'Limit',
-    from: '30 minutes ago',
-    to: 'now',
 
-    alarm: 'Alarm',
-    alarmValue: (limit, motion, seconds) =>
-      sentence([
-        limit !== null && `from loudness ${limit}`,
-        motion === 'on' && 'on motion',
-        motion === 'inactive' && 'motion alarm not active',
-        `without a signal after ${seconds} seconds`,
-      ]),
+    noiseTitle: 'Noise alarm',
+    noiseValue: (limit) => `On, from loudness ${limit}`,
+    lossTitle: 'Alarm without a signal',
+    lossValue: (seconds) => `After ${seconds} seconds`,
     noiseAlarm: 'Alarm on noise',
-    noiseHint: 'Drag the limit under “Sounds”, ideally while the room is quiet.',
+    noiseHint: 'It is best to drag the limit while the room is quiet.',
     noiseSeconds: 'Loud for at least',
     lossSeconds: 'Alarm without a signal after',
     seconds: (seconds) => `${number(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`,
@@ -563,7 +641,49 @@ const en: typeof de = {
     appliedAudio: 'Baby device sends: sound only',
   },
 
+  live: {
+    live: 'Live',
+    late: 'Delayed',
+    connecting: 'Connecting …',
+    soundOnly: 'Sound only',
+    muted: 'Sound is off',
+    lost: 'No signal',
+    noSound: 'No sound',
+    seconds: (seconds) => `${seconds} s`,
+  },
+
+  strip: {
+    limit: 'Limit',
+    from: (seconds) => `${timeSpan(seconds, EN_UNITS)} ago`,
+    to: 'now',
+    verdict: (alarms, seconds) =>
+      `With this limit: ${alarms === 0 ? 'no alarm' : alarms === 1 ? '1 alarm' : `${alarms} alarms`} in ${timeSpan(seconds, EN_UNITS)}.`,
+    empty: 'Not measured yet.',
+  },
+
+  facts: {
+    loud: {
+      label: 'Last sound',
+      current: 'Sound',
+      none: (time) => `none since ${time}`,
+    },
+    motion: {
+      label: 'Last movement',
+      current: 'Movement',
+      none: (time) => `none since ${time}`,
+    },
+    now: 'now',
+    unmeasured: 'cannot be measured',
+    ago: (seconds) => `${timeSpan(seconds, EN_UNITS)} ago`,
+  },
+
   motion: {
+    title: 'Motion alarm',
+    strip: 'Movement in the picture',
+    share: (share) => `${percent(share)}%`,
+    now: (share) => `Now ${percent(share)}%`,
+    trayValue: (share, active) =>
+      `On, from ${percent(share)}% of the picture${active ? '' : ', but not active'}`,
     alarm: 'Alarm on motion',
     hint: 'This device compares the picture for it. With “Sound only” or without a picture the alarm is not active.',
     warning:
@@ -577,12 +697,6 @@ const en: typeof de = {
       failed:
         'The motion alarm is not active because this browser cannot examine the picture. Use another browser.',
     },
-    sensitivity: 'Sensitivity',
-    sensitivities: { low: 'Low', medium: 'Medium', high: 'High' },
-    from: (share) => `from ${percent(share)}%`,
-    value: (now, highest) =>
-      `Motion now in ${percent(now)}% of the picture, at most ${percent(highest)}% in the last minute.`,
-    noValue: 'Not measured yet.',
     seconds: 'Motion for at least',
   },
 
@@ -695,7 +809,8 @@ const en: typeof de = {
     noise: 'It is loud',
     noiseHint: (level, limit) => `Loudness ${level}, your limit is ${limit}.`,
     motion: 'Motion',
-    motionHint: (share) => `Something is moving in ${percent(share)}% of the picture.`,
+    motionHint: (share, limit) =>
+      `In ${percent(share)}% of the picture, your limit is ${percent(limit)}%.`,
     test: 'Test alarm',
     testHint: 'This is what the alarm sounds like. Is it loud enough?',
     ack: 'Turn off alarm',

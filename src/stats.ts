@@ -27,12 +27,22 @@ interface Entry {
   frameWidth?: number
   frameHeight?: number
   framesPerSecond?: number
+  framesDecoded?: number
 }
 
 export const rateLink = (rtt: number | null, loss: number): LinkQuality => {
   if ((rtt ?? 0) > 400 || loss > 8) return 'poor'
   if ((rtt ?? 0) > 150 || loss > 2) return 'fair'
   return 'good'
+}
+
+/** All video frames decoded so far, null if the connection has no video. */
+export const decodedFrames = (report: Iterable<Entry>): number | null => {
+  let frames: number | null = null
+  for (const { type, kind, framesDecoded = 0 } of report) {
+    if (type === 'inbound-rtp' && kind === 'video') frames = (frames ?? 0) + framesDecoded
+  }
+  return frames
 }
 
 /** Turns WebRTC statistics into the few numbers people can use. Feed it one connection's reports. */
