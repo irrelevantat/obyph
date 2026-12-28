@@ -1,3 +1,4 @@
+import { unlockAlarm } from '../alarm'
 import { resumeAudio, unlockAudio, useLoudPlayback } from '../audio'
 import {
   ALARM_PAUSE_MS,
@@ -132,6 +133,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
   const startSession = (pairing: Pairing): (() => void) => {
     useLoudPlayback()
     const context = unlockAudio()
+    unlockAlarm()
     saveSettings({ place: 'parent' })
     const settings = loadSettings()
     limitBrightening(settings)
