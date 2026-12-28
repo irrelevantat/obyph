@@ -10,6 +10,7 @@ import {
 } from '../config'
 import { t } from '../i18n'
 import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
+import { LastSeen } from '../last-seen'
 import { LoudnessHistory } from '../loudness'
 import { FilteredView } from '../media/night/view'
 import type { Quality } from '../media/quality'
@@ -24,19 +25,7 @@ import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
 import { AlarmOverlay } from './alarm-overlay'
-import {
-  button,
-  choice,
-  field,
-  linkButton,
-  note,
-  notice,
-  screenName,
-  slider,
-  toggle,
-  topBar,
-  tray,
-} from './components'
+import { button, choice, field, note, notice, slider, toggle, tray } from './components'
 import { darkRoom, limitBrightening } from './dark-room'
 import { h, noop } from './dom'
 import { floatingPicture, keepPlaying } from './floating'
@@ -45,7 +34,8 @@ import { nightLab, type NightChange } from './night-lab'
 import { readyScreen } from './ready'
 import { useTheme } from './theme'
 import { clockTime, duration } from './time'
-import { liveTag, soundStrip, stage, type LiveView } from './watching'
+import { watchScreen } from './watch-screen'
+import { lastSeen, liveTag, soundStrip, stage, type Fact, type LiveView } from './watching'
 import { zoomable } from './zoom'
 
 const CHECK_MS = 250
@@ -167,12 +157,16 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const clock = new PictureClock()
     /** Time of day of the last live picture. */
     let pictureAt: number | null = null
+    /** Time of day of the first heartbeat. Nothing was measured before. */
+    let startedAt: number | null = null
+    const lastSound = new LastSeen()
+    const lastMotion = new LastSeen()
     let linkProblem: string | null = null
     let slow = false
 
     const live = liveTag()
     const micProblem = notice('lost')
-    const activity = note()
+    const facts = lastSeen()
     const viewProblem = notice('wait')
     const wakeNotice = notice('wait')
     const identityNotice = notice('wait')
@@ -180,14 +174,12 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const video = h('video', {
       autoplay: true,
       playsInline: true,
-      ariaLabel: t.parent.video,
       // Playing a silent stream inside the tap allows this element to play sound later on.
       srcObject: context.createMediaStreamDestination().stream,
     })
     const view = new FilteredView(video, () => viewProblem.set(t.dark.viewFailed))
     const picture = zoomable(stage(video, view.canvas), video)
     const floating = floatingPicture(video, view.canvas)
-    picture.actions.prepend(...floating.controls)
     const showView = () => {
       if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)
@@ -203,7 +195,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       },
       mode: () => picture.element.dataset.mode as StageMode,
       arriving: (now) => clock.moving(now),
-      visible: () => alarmTray.element.open,
+      onShare: (share, now) => lastMotion.push(share, motion.limit, now),
       // A running alarm is not replaced. Loss and noise matter more.
       onMotion: (share) => {
         if (!alarm.active) alarm.open('motion', t.alarm.motionHint(share))
@@ -308,12 +300,36 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       const signals = readSignals(now)
       live.set(describe(signals))
       showPicture(signals)
-      const inactive = settings.motionAlarm && motion.problem() !== null
-      activity.set(
-        [inactive && t.motion.inactive, showPause(now)].filter(Boolean).join(' ') || null,
-      )
-      enableSound.hidden = !soundBlocked
-      strip.element.hidden = lastBeat === null || lostSince !== null
+      const inactive = lastBeat !== null && settings.motionAlarm && motion.problem() !== null
+      const paused = [inactive && t.motion.inactive, showPause(now)].filter(Boolean).join(' ')
+      facts.set(readFacts(now), paused || null, soundBlocked ? enableSound : null)
+      screen.setHints(hints.filter(({ hidden }) => !hidden).length)
+    }
+    const describeFact = (
+      kind: 'loud' | 'motion',
+      last: LastSeen,
+      measured: boolean,
+      now: number,
+    ): Fact => {
+      const text = t.facts[kind]
+      if (measured && last.current(now))
+        return { label: text.current, value: t.facts.now, now: kind }
+      const { label } = text
+      if (last.at !== null) return { label, value: t.facts.ago((now - last.at) / 1000) }
+      const value = measured ? text.none(clockTime(startedAt ?? Date.now())) : t.facts.unmeasured
+      return { label, value }
+    }
+    const readFacts = (now: number): Fact[] => {
+      if (lastBeat === null) return []
+      const heard = link.connected && micOk && now - lastBeat <= FRESH_MS
+      const problem = motion.problem()
+      return [
+        describeFact('loud', lastSound, heard, now),
+        // An old movement says nothing where none can be seen any more.
+        problem === 'audio' || problem === 'failed'
+          ? { label: t.facts.motion.label, value: t.facts.unmeasured }
+          : describeFact('motion', lastMotion, problem === null, now),
+      ]
     }
     const showSounds = () => strip.set(history.values(performance.now()), t.parent.soundNow(level))
 
@@ -380,7 +396,9 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         if (!watchdog.armed) showConnected()
         watchdog.beat(now)
         lastBeat = now
+        startedAt ??= Date.now()
         level = message.level
+        lastSound.push(level, noise.threshold, now)
         history.push(level, now)
         showSounds()
         showState()
@@ -404,8 +422,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
 
     const changeLabels = { openLabel: t.common.change, closeLabel: t.common.done }
 
-    const alarmTray = tray(
-      { title: t.parent.alarm, ...changeLabels },
+    const noiseTray = tray(
+      { title: t.parent.noiseTitle, ...changeLabels },
       toggle({
         label: t.parent.noiseAlarm,
         hint: t.parent.noiseHint,
@@ -415,6 +433,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           showAlarmValue()
         },
       }),
+      strip.element,
       slider({
         ...NOISE_SECONDS,
         label: t.parent.noiseSeconds,
@@ -425,8 +444,11 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           change({ noiseSeconds })
         },
       }),
-      ...motion.elements,
       note(t.parent.pauseHint).element,
+    )
+    const motionTray = tray({ title: t.motion.title, ...changeLabels }, ...motion.elements)
+    const lossTray = tray(
+      { title: t.parent.lossTitle, ...changeLabels },
       slider({
         ...LOSS_SECONDS,
         label: t.parent.lossSeconds,
@@ -438,14 +460,13 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
           showAlarmValue()
         },
       }),
-      button({ label: t.parent.testAlarm, onClick: () => alarm.open('test') }),
     )
     const showAlarmValue = () => {
       const { noiseAlarm, noiseLevel, motionAlarm, lossSeconds } = settings
-      const inactive = motion.problem() !== null
-      const motionState = !motionAlarm ? 'off' : inactive ? 'inactive' : 'on'
-      const limit = noiseAlarm ? noiseLevel : null
-      alarmTray.setValue(t.parent.alarmValue(limit, motionState, lossSeconds))
+      noiseTray.setValue(noiseAlarm ? t.parent.noiseValue(noiseLevel) : t.dark.off)
+      const active = motion.problem() === null
+      motionTray.setValue(motionAlarm ? t.motion.trayValue(motion.limit, active) : t.dark.off)
+      lossTray.setValue(t.parent.lossValue(lossSeconds))
     }
 
     const applyProblem = notice('wait')
@@ -467,6 +488,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         },
       }),
       applyProblem.element,
+      ...floating.controls,
     )
     const showPictureValue = () => {
       const { label, frameRate } = t.parent.qualities[settings.quality]
@@ -559,41 +581,46 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const wakeLock = new WakeLock((active) => wakeNotice.set(active ? null : t.common.noWakeLock))
     wakeLock.start()
 
-    root.replaceChildren(
-      h(
-        'div',
-        { className: 'ob-screen ob-running' },
-        topBar(
-          screenName(t.places.parent, true),
-          linkButton(t.common.stop, showStart, t.parent.stopLong),
-        ),
+    const hints = [
+      micProblem.element,
+      viewProblem.element,
+      ...floating.notices,
+      wakeNotice.element,
+      identityNotice.element,
+    ]
+    const screen = watchScreen({
+      stage: picture.element,
+      live: live.element,
+      facts: facts.element,
+      settings: [
         h(
           'div',
-          { className: 'ob-pile ob-watch ob-bottom' },
+          { className: 'ob-pile' },
+          ...hints,
+          noiseTray.element,
+          motionTray.element,
+          lossTray.element,
+          pictureTray.element,
+          dark.element,
+          displayTray.element,
+          techTray.element,
           h(
             'div',
-            { className: 'ob-pile ob-watch-state' },
-            live.element,
-            activity.element,
-            enableSound,
-            micProblem.element,
-            viewProblem.element,
-            ...floating.notices,
-            wakeNotice.element,
-            identityNotice.element,
-          ),
-          h('div', { className: 'ob-pile ob-watch-picture' }, picture.element, strip.element),
-          h(
-            'div',
-            { className: 'ob-pile ob-watch-rest' },
-            alarmTray.element,
-            pictureTray.element,
-            dark.element,
-            displayTray.element,
-            techTray.element,
+            { className: 'ob-block ob-buttons' },
+            button({ label: t.parent.testAlarm, wide: true, onClick: () => alarm.open('test') }),
+            button({ label: t.parent.stopLong, wide: true, onClick: showStart }),
           ),
         ),
-      ),
+      ],
+    })
+    // The baby device was turned, or it has another camera.
+    video.addEventListener('resize', () => {
+      if (video.videoWidth > 0) screen.setRatio(video.videoHeight / video.videoWidth)
+    })
+
+    root.replaceChildren(
+      h('h1', { className: 'ob-spoken' }, t.places.parent),
+      screen.element,
       alarm.element,
     )
     showAlarmValue()

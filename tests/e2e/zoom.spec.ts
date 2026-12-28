@@ -1,5 +1,14 @@
 import { devices as phones, type Page } from '@playwright/test'
-import { connect, expect, expectLive, openTray, pairedDevices, startBaby, test } from './fixtures'
+import {
+  connect,
+  expect,
+  expectLive,
+  openSettings,
+  openTray,
+  pairedDevices,
+  startBaby,
+  test,
+} from './fixtures'
 
 const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = phones['iPhone 15']
 
@@ -146,9 +155,22 @@ const hand = async (page: Page) => {
 const window = (page: Page) =>
   page.evaluate(() => ({ scroll: Math.round(scrollY), zoom: visualViewport?.scale }))
 
-const press = (page: Page, name: string) => page.getByRole('button', { name }).click()
+const wholeButton = (page: Page) => page.getByRole('button', { name: 'Ganzes Bild' })
 
-const closeUp = (page: Page) => page.locator('.ob-stage-caption')
+/** One step closer. There is no button for it, but keys do the same. */
+const enlarge = async (page: Page, steps = 1) => {
+  await page.locator('.ob-stage').focus()
+  for (let i = 0; i < steps; i++) await page.keyboard.press('+')
+}
+
+/** Above the settings the stage of a phone has the shape of the picture, so there are no bars. */
+const withoutBars = async (page: Page) => {
+  await page.setViewportSize({ width: viewport.width, height: 720 })
+  await openSettings(page)
+}
+
+/** What a screen reader hears once the picture rests. */
+const spoken = (page: Page) => page.locator('.ob-stage').getByRole('status')
 
 test.describe('on a phone', () => {
   test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor })
@@ -157,6 +179,7 @@ test.describe('on a phone', () => {
     devices,
   }) => {
     const { parent } = await pairedDevices(devices)
+    await withoutBars(parent)
     const touch = await hand(parent)
     const whole = await look(parent)
     const [x, y] = whole.at(0.3, 0.4)
@@ -170,7 +193,6 @@ test.describe('on a phone', () => {
     let now = await look(parent)
     expect(now.zoom).toBeCloseTo(2.5, 1)
     expectSpot(now.spot([x, y]), spot)
-    await expect(closeUp(parent)).toHaveText('Live Ausschnitt 2,5×')
 
     // One finger leaves. The other one keeps what it holds, without a jump.
     const held = now.spot([x - 50, y])
@@ -202,9 +224,9 @@ test.describe('on a phone', () => {
     now = await look(parent)
     expect(now.zoom).toBeGreaterThan(4.1)
     expect(now.zoom).toBeLessThan(6)
-    await expect(closeUp(parent)).toHaveText('Live Ausschnitt 4×')
     await touch.lift()
     expectCovered(await expectZoom(parent, 4))
+    await expect(spoken(parent)).toHaveText('Ausschnitt 4×')
 
     // At the other end there is a hard stop, so nothing around the picture ever shows.
     await touch.press([middle[0] - 150, middle[1]], [middle[0] + 150, middle[1]])
@@ -214,7 +236,8 @@ test.describe('on a phone', () => {
     ])
     expect((await look(parent)).zoom).toBeCloseTo(1)
     await touch.lift()
-    await expect(closeUp(parent)).toHaveText('Live')
+    await expect(spoken(parent)).toHaveText('Ganzes Bild')
+    await expect(wholeButton(parent)).toBeHidden()
     expect((await look(parent)).picture).toEqual(whole.picture)
 
     // The first finger slips before the second one lands. Only what comes then is a pinch.
@@ -230,25 +253,21 @@ test.describe('on a phone', () => {
     expect(await window(parent)).toEqual({ scroll: 0, zoom: 1 })
   })
 
-  test('one finger scrolls the page, or moves an enlarged picture', async ({ devices }) => {
+  test('one finger moves an enlarged picture, and never the page', async ({ devices }) => {
     const { parent } = await pairedDevices(devices)
+    await withoutBars(parent)
     const touch = await hand(parent)
     let now = await look(parent)
     const [x, y] = now.at(0.5, 0.8)
     await touch.press([x, y])
     await touch.move([[x, y - 150]], 15)
-    // After a rest the page does not roll on.
-    touch.wait(200)
     await touch.lift()
-    await expect.poll(async () => (await window(parent)).scroll).toBeGreaterThan(100)
-    expect((await settled(parent)).zoom).toBe(1)
-    await parent.evaluate(() => {
-      scrollTo(0, 0)
-    })
+    expect((await settled(parent)).picture).toEqual(now.picture)
+    expect(await window(parent)).toEqual({ scroll: 0, zoom: 1 })
 
-    await press(parent, 'Vergrößern')
+    await enlarge(parent)
     await expectZoom(parent, 1.5)
-    await press(parent, 'Vergrößern')
+    await enlarge(parent)
     now = await expectZoom(parent, 2)
     const middle = now.at(0.5, 0.5)
     const held = now.spot(middle)
@@ -286,6 +305,7 @@ test.describe('on a phone', () => {
     devices,
   }) => {
     const { parent } = await pairedDevices(devices)
+    await withoutBars(parent)
     const touch = await hand(parent)
     const whole = await look(parent)
     const spot = whole.at(0.3, 0.35)
@@ -295,74 +315,42 @@ test.describe('on a phone', () => {
     await touch.doubleTap(near.at(0.6, 0.4))
     await expectZoom(parent, 1)
 
-    // Here the buttons come up right under the finger. They must not take the second tap as a click.
-    await touch.doubleTap(whole.at(0.2, 0.92))
+    // Here the button comes up right under the finger. It must not take the second tap as a click.
+    await touch.doubleTap(whole.at(0.85, 0.96))
     expectCovered(await expectZoom(parent, 2.5))
     // More taps, now that the button has disappeared, were still meant for it.
-    await press(parent, 'Alles zeigen')
-    await touch.doubleTap(whole.at(0.2, 0.92))
+    await wholeButton(parent).click()
+    await touch.doubleTap(whole.at(0.85, 0.96))
     await parent.waitForTimeout(400)
     expect((await look(parent)).zoom).toBe(1)
     expect(await window(parent)).toEqual({ scroll: 0, zoom: 1 })
   })
 
-  test('the buttons are easy to hit and the labels keep their size', async ({ devices }) => {
+  test('the only button is easy to hit and stays inside the picture', async ({ devices }) => {
     const { parent } = await pairedDevices(devices)
-    const all = parent.locator('.ob-stage-actions button')
-    const floating = all.filter({ hasText: 'Kleines Fenster' })
-    const buttons = all.filter({ hasNotText: 'Kleines Fenster' })
-    const live = parent.locator('.ob-stage-caption > :first-child')
-    const before = await live.boundingBox()
-    const places = () =>
-      Promise.all([floating, buttons.filter({ hasText: 'Vergrößern' })].map((b) => b.boundingBox()))
-    const placesBefore = await places()
-    await expect(buttons.filter({ visible: true })).toHaveText(['Vergrößern'])
-
-    for (const text of ['1,5×', '2×', '3×', '4×']) {
-      await press(parent, 'Vergrößern')
-      await expect(closeUp(parent)).toHaveText(`Live Ausschnitt ${text}`)
-    }
-    const larger = parent.getByRole('button', { name: 'Vergrößern' })
-    await expect(larger).toHaveAttribute('aria-disabled', 'true')
+    const whole = wholeButton(parent)
+    await expect(whole).toBeHidden()
+    await enlarge(parent, 5)
     await expectZoom(parent, 4)
-    expect(await live.boundingBox()).toEqual(before)
-    // A quick second tap must hit the same button again.
-    expect(await places()).toEqual(placesBefore)
-
+    const facts = parent.locator('.ob-facts')
     for (const width of [360, 375, 393, 734]) {
       await parent.setViewportSize({ width, height: width === 734 ? 331 : 659 })
       const { stage } = await settled(parent)
-      const boxes = await buttons.evaluateAll((list) => list.map((e) => e.getBoundingClientRect()))
-      expect(boxes).toHaveLength(3)
-      const [first] = boxes
-      for (const box of boxes) {
-        expect(box.height).toBeGreaterThanOrEqual(60)
-        expect(box.y, `one row at ${width}`).toBe(first?.y)
-        expect(box.x).toBeGreaterThanOrEqual(stage.x)
-        expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width)
-        expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height + 0.5)
-      }
-      // The button for the floating window is above them.
-      const other = await floating.evaluate((e) => e.getBoundingClientRect())
-      const last = boxes[2] as DOMRect
-      expect(other.height).toBeGreaterThanOrEqual(60)
-      expect(other.x).toBeGreaterThanOrEqual(stage.x)
-      expect(other.x + other.width).toBeLessThanOrEqual(stage.x + stage.width)
-      expect(other.y + other.height, `no overlap at ${width}`).toBeLessThanOrEqual(last.y + 0.5)
-      // Beside an enlarged picture there is always room to scroll the page.
-      const height = await parent.evaluate(() => innerHeight)
-      expect(height - stage.height).toBeGreaterThanOrEqual(60)
+      const box = await whole.evaluate((e) => e.getBoundingClientRect())
+      expect(box.height).toBeGreaterThanOrEqual(60)
+      expect(box.x + box.width).toBeCloseTo(stage.x + stage.width, 0)
+      expect(box.y + box.height).toBeCloseTo(stage.y + stage.height, 0)
+      const other = await facts.evaluate((e) => e.getBoundingClientRect())
+      expect(other.x + other.width, `no overlap at ${width}`).toBeLessThanOrEqual(box.x)
     }
-
-    await press(parent, 'Verkleinern')
-    await expectZoom(parent, 3)
-    await press(parent, 'Alles zeigen')
+    await whole.click()
     await expectZoom(parent, 1)
-    await expect(buttons.filter({ visible: true })).toHaveText(['Vergrößern'])
+    await expect(whole).toBeHidden()
   })
 
   test('a picture with bars and a turned phone never leave an empty area', async ({ devices }) => {
     const { parent } = await pairedDevices(devices)
+    await openSettings(parent)
     const touch = await hand(parent)
     // The fake camera is never upright, so a drawing takes its place.
     await parent.locator('video').evaluate(async (video: HTMLVideoElement) => {
@@ -395,11 +383,11 @@ test.describe('on a phone', () => {
     expectCovered(near)
     expectSpot(near.spot([x, y]), whole.spot([x, y]))
     await touch.lift()
-    await press(parent, 'Alles zeigen')
+    await wholeButton(parent).click()
     await expectZoom(parent, 1)
 
     // Still narrower than the stage: it only moves up and down.
-    await press(parent, 'Vergrößern')
+    await enlarge(parent)
     let now = await expectZoom(parent, 1.5)
     const middle = now.at(0.5, 0.5)
     await touch.press(middle)
@@ -411,8 +399,7 @@ test.describe('on a phone', () => {
     touch.wait(200)
     await touch.lift()
 
-    await press(parent, 'Vergrößern')
-    await press(parent, 'Vergrößern')
+    await enlarge(parent, 2)
     await expectZoom(parent, 3)
     await touch.press(middle)
     await touch.move([[middle[0] + 150, middle[1] + 60]])
@@ -425,12 +412,12 @@ test.describe('on a phone', () => {
 
     // On its side the picture fits differently. Turned back, everything is as before.
     await parent.setViewportSize({ width: 734, height: 331 })
-    await expect.poll(async () => (await look(parent)).stage.width).toBeGreaterThan(700)
+    await expect.poll(async () => (await look(parent)).stage.height).toBeGreaterThan(300)
     now = await settled(parent)
     expectCovered(now)
     expect(now.zoom).toBeCloseTo(3)
     await parent.setViewportSize({ width: viewport.width, height: viewport.height })
-    await expect.poll(async () => (await look(parent)).stage.width).toBeLessThan(400)
+    await expect.poll(async () => (await look(parent)).stage.height).toBeLessThan(300)
     now = await settled(parent)
     expectSpot(now.spot(now.at(0.5, 0.5)), spot)
   })
@@ -438,10 +425,10 @@ test.describe('on a phone', () => {
 
 test.use({ viewport: { width: 1280, height: 900 } })
 
-test('the wheel enlarges only with Ctrl and otherwise scrolls the page', async ({ devices }) => {
+test('the wheel enlarges only with Ctrl and otherwise moves an enlarged picture', async ({
+  devices,
+}) => {
   const { parent } = await pairedDevices(devices)
-  // Small enough that the page has to scroll.
-  await parent.setViewportSize({ width: 600, height: 600 })
   const cursor = async () => {
     const now = await settled(parent)
     const point = now.at(0.7, 0.3)
@@ -450,11 +437,10 @@ test('the wheel enlarges only with Ctrl and otherwise scrolls the page', async (
   }
   await cursor()
   await parent.mouse.wheel(0, 80)
-  await expect.poll(async () => (await window(parent)).scroll).toBeGreaterThan(50)
+  await parent.waitForTimeout(300)
   expect((await look(parent)).zoom).toBe(1)
 
   const { point, spot } = await cursor()
-  const { scroll } = await window(parent)
   await parent.keyboard.down('Control')
   for (let i = 0; i < 3; i++) await parent.mouse.wheel(0, -120)
   let now = await expectZoom(parent, 1.35 ** 3)
@@ -463,27 +449,20 @@ test('the wheel enlarges only with Ctrl and otherwise scrolls the page', async (
   for (let i = 0; i < 10; i++) await parent.mouse.wheel(0, 3)
   now = await expectZoom(parent, 1.35 ** 3 * Math.exp(-0.3))
   expectSpot(now.spot(point), spot)
-  expect(await window(parent)).toEqual({ scroll, zoom: 1 })
+  expect(await window(parent)).toEqual({ scroll: 0, zoom: 1 })
   await parent.keyboard.up('Control')
 
-  // Enlarged, the page still goes first. Sideways it cannot move, so the picture does.
-  await parent.mouse.wheel(0, 60)
-  await expect.poll(async () => (await window(parent)).scroll).toBeGreaterThan(scroll + 30)
   const before = await settled(parent)
   await parent.mouse.wheel(50, 0)
   await expect
     .poll(async () => (await look(parent)).picture.x)
     .toBeCloseTo(before.picture.x - 50, 0)
 
-  // Where the page fits the window, the wheel moves the picture up and down too.
-  await parent.setViewportSize({ width: 1280, height: 900 })
-  await settled(parent)
-  await cursor()
   const high = await settled(parent)
   await parent.mouse.wheel(0, 40)
   await expect.poll(async () => (await look(parent)).picture.y).toBeCloseTo(high.picture.y - 40, 0)
   // Slightly enlarged is not meant, so it goes back.
-  await press(parent, 'Alles zeigen')
+  await wholeButton(parent).click()
   await expectZoom(parent, 1)
   const slightly = await parent.locator('.ob-stage').evaluate((stage) => {
     const turn = { deltaY: -5, ctrlKey: true, bubbles: true, cancelable: true }
@@ -519,7 +498,7 @@ test('the mouse drags the picture and enlarges it with a double click', async ({
   now = await look(parent)
   expectCovered(now)
   expect(Math.abs(now.spot([5, 5]).x - held.x)).toBeLessThan(0.01)
-  const button = await parent.getByRole('button', { name: 'Alles zeigen' }).boundingBox()
+  const button = await wholeButton(parent).boundingBox()
   await parent.mouse.move((button?.x ?? 0) + 40, (button?.y ?? 0) + 30)
   await parent.mouse.up()
   const dropped = await look(parent)
@@ -570,7 +549,7 @@ test('the keyboard enlarges and moves, and a screen reader hears it', async ({ d
   await keys('+', '+')
   let now = await expectZoom(parent, 2)
   await expect(status).toHaveText('Ausschnitt 2×')
-  await expect(parent.getByRole('figure', { name: 'Live Ausschnitt 2×' })).toBeFocused()
+  await expect(parent.getByRole('figure', { name: 'Live-Bild vom Babygerät' })).toBeFocused()
 
   // The picture moves like a window over it: right shows more of the right.
   const before = now.spot(now.at(0.5, 0.5))
@@ -583,18 +562,14 @@ test('the keyboard enlarges and moves, and a screen reader hears it', async ({ d
 
   // When its button disappears, the focus stays at the picture.
   await keys('Tab')
-  await expect(parent.getByRole('button', { name: 'Kleines Fenster öffnen' })).toBeFocused()
-  await keys('Tab')
-  await expect(parent.getByRole('button', { name: 'Alles zeigen' })).toBeFocused()
+  await expect(wholeButton(parent)).toBeFocused()
   await keys('ArrowLeft', 'Enter')
   await expectZoom(parent, 1)
   await expect(stage).toBeFocused()
   await expect(status).toHaveText('Ganzes Bild')
   await keys('Tab')
-  await expect(parent.getByRole('button', { name: 'Kleines Fenster öffnen' })).toBeFocused()
-  await keys('Tab')
-  await expect(parent.getByRole('button', { name: 'Vergrößern' })).toBeFocused()
-  await keys('Enter', '-')
+  await expect(parent.getByRole('button', { name: /^Einstellungen/ })).toBeFocused()
+  await keys('Shift+Tab', '+', '-')
   await expectZoom(parent, 1)
   await keys('+', '+', '0')
   await expectZoom(parent, 1)
@@ -603,9 +578,8 @@ test('the keyboard enlarges and moves, and a screen reader hears it', async ({ d
 test('the section outlasts other streams and gaps, but not the session', async ({ devices }) => {
   const { babyDevice, baby, parent } = await pairedDevices(devices)
   const stage = parent.locator('.ob-stage')
-  const actions = parent.locator('.ob-stage-actions')
-  const whole = await look(parent)
-  await parent.mouse.dblclick(...whole.at(0.3, 0.3))
+  const whole = wholeButton(parent)
+  await parent.mouse.dblclick(...(await look(parent)).at(0.3, 0.3))
   const { spot, at } = await expectZoom(parent, 2.5)
   const section = spot(at(0.5, 0.5))
   const expectSection = async () => {
@@ -622,8 +596,7 @@ test('the section outlasts other streams and gaps, but not the session', async (
   await expectSection()
   await choose('Nur Ton')
   await expect(stage).toHaveAttribute('data-mode', 'audio')
-  await expect(actions).toBeHidden()
-  await expect(closeUp(parent)).toBeHidden()
+  await expect(whole).toBeHidden()
   await stage.dblclick()
   await choose('Mittel')
   await expect(stage).toHaveAttribute('data-mode', 'live')
@@ -632,7 +605,7 @@ test('the section outlasts other streams and gaps, but not the session', async (
   await expectSection()
 
   // The alarm lies above everything, and nothing of the enlarged picture is left below it.
-  await parent.getByRole('button', { name: 'Verkleinern' }).focus()
+  await whole.focus()
   await baby.close()
   const alarm = parent.getByRole('alertdialog', { name: 'Kein Signal' })
   await expect(alarm).toBeVisible({ timeout: 12_000 })
@@ -643,20 +616,19 @@ test('the section outlasts other streams and gaps, but not the session', async (
     expect(await parent.evaluate(covered, place)).toBe('ob-alarm')
   }
   await expect(stage).toHaveAttribute('data-mode', 'stale')
-  await expect(actions).toBeHidden()
+  await expect(whole).toBeHidden()
   await expect(parent.locator('video')).toBeHidden()
 
   await startBaby(devices, babyDevice)
   await expect(parent.getByText('Die Verbindung ist wieder da.')).toBeVisible({ timeout: 40_000 })
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   await expectLive(parent)
-  await expect(actions).toBeVisible()
+  await expect(whole).toBeVisible()
   await expectSection()
 
   await parent.reload()
   await connect(parent)
   await expectLive(parent)
-  await expect(closeUp(parent)).toHaveText('Live')
   expect((await look(parent)).zoom).toBe(1)
 })
 
@@ -713,10 +685,7 @@ test('with reduced motion the picture is there at once', async ({ devices }) => 
   await parent.emulateMedia({ reducedMotion: 'reduce' })
   const zoom = () =>
     parent.locator('.ob-stage').evaluate((stage) => {
-      const [button] = [...stage.querySelectorAll('button')].filter(
-        ({ textContent }) => textContent === 'Vergrößern',
-      )
-      button?.click()
+      stage.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }))
       const video = stage.querySelector('video') as HTMLVideoElement
       return video.getBoundingClientRect().width / stage.getBoundingClientRect().width
     })

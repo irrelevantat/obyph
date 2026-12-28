@@ -16,6 +16,7 @@ test('devices pair through the link and stream video and sound', async ({ device
   await expect(baby.getByText('Das Elterngerät empfängt Bild und Ton.')).toBeVisible()
   await expect(baby.getByRole('img', { name: /QR-Code/ })).toBeHidden()
   // The fake microphone beeps once per second.
+  await openTray(parent, 'Geräuschalarm')
   await expect(parent.getByText(/^Jetzt [1-9]\d+$/)).toBeVisible()
   await expect(parent.locator('.ob-col')).toHaveCount(60)
 })

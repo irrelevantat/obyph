@@ -8,9 +8,17 @@ export type Paused = 'noise' | 'motion' | 'both'
 /** A share from 0 to 1 as a number of percent. */
 const percent = (share: number): number => Math.round(share * 100)
 
-const sentence = (parts: (string | false)[]): string => {
-  const text = parts.filter(Boolean).join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
+type Unit = [one: string, many: string]
+
+/** Below a minute in steps of ten seconds, so that the text does not change all the time. */
+const timeSpan = (seconds: number, second: Unit, minute: Unit, hour: Unit): string => {
+  const [value, [one, many]] =
+    seconds < 60
+      ? [Math.max(1, Math.floor(seconds / 10)) * 10, second]
+      : seconds < 3600
+        ? [Math.floor(seconds / 60), minute]
+        : [Math.floor(seconds / 3600), hour]
+  return `${value} ${value === 1 ? one : many}`
 }
 
 const number = (value: number): string => value.toLocaleString(t.locale)
@@ -133,6 +141,10 @@ const de = {
     connect: 'Verbinden',
     stopLong: 'Überwachung beenden',
 
+    settings: (hints: number) =>
+      hints === 0
+        ? 'Einstellungen'
+        : `Einstellungen, ${hints} ${hints === 1 ? 'Hinweis' : 'Hinweise'}`,
     noMic: 'Das Mikrofon des Babygeräts liefert keinen Ton. Prüfe das Babygerät.',
     paused: (which: Paused, seconds: number) =>
       `${
@@ -148,9 +160,6 @@ const de = {
     noCamera: 'Die Kamera des Babygeräts liefert kein Bild. Prüfe das Babygerät.',
 
     video: 'Live-Bild vom Babygerät',
-    larger: 'Vergrößern',
-    smaller: 'Verkleinern',
-    showAll: 'Alles zeigen',
     closeUp: (zoom: number) => `Ausschnitt ${number(zoom)}×`,
     wholePicture: 'Ganzes Bild',
     sounds: 'Geräusche',
@@ -159,16 +168,12 @@ const de = {
     from: 'vor 30 Minuten',
     to: 'jetzt',
 
-    alarm: 'Alarm',
-    alarmValue: (limit: number | null, motion: 'off' | 'on' | 'inactive', seconds: number) =>
-      sentence([
-        limit !== null && `ab Lautstärke ${limit}`,
-        motion === 'on' && 'bei Bewegung',
-        motion === 'inactive' && 'Bewegungsalarm nicht aktiv',
-        `ohne Signal nach ${seconds} Sekunden`,
-      ]),
+    noiseTitle: 'Geräuschalarm',
+    noiseValue: (limit: number) => `An, ab Lautstärke ${limit}`,
+    lossTitle: 'Alarm ohne Signal',
+    lossValue: (seconds: number) => `Nach ${seconds} Sekunden`,
     noiseAlarm: 'Alarm bei Geräuschen',
-    noiseHint: 'Die Grenze ziehst du bei „Geräusche“, am besten bei ruhigem Zimmer.',
+    noiseHint: 'Die Grenze ziehst du am besten, wenn es im Zimmer ruhig ist.',
     noiseSeconds: 'Mindestens so lange laut',
     lossSeconds: 'Alarm ohne Signal nach',
     seconds: (seconds: number) => `${number(seconds)} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`,
@@ -228,7 +233,28 @@ const de = {
     seconds: (seconds: number) => `${seconds} s`,
   },
 
+  /** The last sound and the last movement on the main screen. */
+  facts: {
+    loud: {
+      label: 'Letztes Geräusch',
+      current: 'Geräusch',
+      none: (time: string) => `keins seit ${time} Uhr`,
+    },
+    motion: {
+      label: 'Letzte Bewegung',
+      current: 'Bewegung',
+      none: (time: string) => `keine seit ${time} Uhr`,
+    },
+    now: 'jetzt',
+    unmeasured: 'nicht messbar',
+    ago: (seconds: number) =>
+      `vor ${timeSpan(seconds, ['Sekunden', 'Sekunden'], ['Minute', 'Minuten'], ['Stunde', 'Stunden'])}`,
+  },
+
   motion: {
+    title: 'Bewegungsalarm',
+    trayValue: (share: number, active: boolean) =>
+      `An, ab ${percent(share)} % des Bildes${active ? '' : ', aber nicht aktiv'}`,
     alarm: 'Alarm bei Bewegung',
     hint: 'Dieses Gerät vergleicht dafür das Bild. Bei „Nur Ton“ oder ohne Bild ist der Alarm nicht aktiv.',
     warning:
@@ -478,6 +504,8 @@ const en: typeof de = {
     connect: 'Connect',
     stopLong: 'Stop monitoring',
 
+    settings: (hints) =>
+      hints === 0 ? 'Settings' : `Settings, ${hints} ${hints === 1 ? 'notice' : 'notices'}`,
     noMic: 'The microphone of the baby device delivers no sound. Check the baby device.',
     paused: (which, seconds) =>
       `${
@@ -489,9 +517,6 @@ const en: typeof de = {
     noCamera: 'The camera of the baby device delivers no picture. Check the baby device.',
 
     video: 'Live picture from the baby device',
-    larger: 'Zoom in',
-    smaller: 'Zoom out',
-    showAll: 'Show all',
     closeUp: (zoom) => `Close-up ${number(zoom)}×`,
     wholePicture: 'Whole picture',
     sounds: 'Sounds',
@@ -500,16 +525,12 @@ const en: typeof de = {
     from: '30 minutes ago',
     to: 'now',
 
-    alarm: 'Alarm',
-    alarmValue: (limit, motion, seconds) =>
-      sentence([
-        limit !== null && `from loudness ${limit}`,
-        motion === 'on' && 'on motion',
-        motion === 'inactive' && 'motion alarm not active',
-        `without a signal after ${seconds} seconds`,
-      ]),
+    noiseTitle: 'Noise alarm',
+    noiseValue: (limit) => `On, from loudness ${limit}`,
+    lossTitle: 'Alarm without a signal',
+    lossValue: (seconds) => `After ${seconds} seconds`,
     noiseAlarm: 'Alarm on noise',
-    noiseHint: 'Drag the limit under “Sounds”, ideally while the room is quiet.',
+    noiseHint: 'It is best to drag the limit while the room is quiet.',
     noiseSeconds: 'Loud for at least',
     lossSeconds: 'Alarm without a signal after',
     seconds: (seconds) => `${number(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`,
@@ -563,7 +584,27 @@ const en: typeof de = {
     seconds: (seconds) => `${seconds} s`,
   },
 
+  facts: {
+    loud: {
+      label: 'Last sound',
+      current: 'Sound',
+      none: (time) => `none since ${time}`,
+    },
+    motion: {
+      label: 'Last movement',
+      current: 'Movement',
+      none: (time) => `none since ${time}`,
+    },
+    now: 'now',
+    unmeasured: 'cannot be measured',
+    ago: (seconds) =>
+      `${timeSpan(seconds, ['seconds', 'seconds'], ['minute', 'minutes'], ['hour', 'hours'])} ago`,
+  },
+
   motion: {
+    title: 'Motion alarm',
+    trayValue: (share, active) =>
+      `On, from ${percent(share)}% of the picture${active ? '' : ', but not active'}`,
     alarm: 'Alarm on motion',
     hint: 'This device compares the picture for it. With “Sound only” or without a picture the alarm is not active.',
     warning:

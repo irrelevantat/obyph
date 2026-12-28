@@ -81,6 +81,45 @@ export const STAGE_SHAPES: Record<StageMode, State> = {
   audio: 'watch',
 }
 
+export interface Fact {
+  label: string
+  value: string
+  /** Set while it is happening. */
+  now?: 'loud' | 'motion' | false
+}
+
+/** The last sound and the last movement. All the main screen says besides the live status. */
+export const lastSeen = () => {
+  const list = h('div', { className: 'ob-facts-list' })
+  const actions = h('div', { className: 'ob-facts-action' })
+  const element = h('div', { className: 'ob-facts' }, list, actions)
+  let shown = ''
+  return {
+    element,
+    /** `action` is only for what keeps the parent from hearing the baby. */
+    set: (facts: Fact[], text: string | null, action: HTMLElement | null) => {
+      if (actions.firstChild !== action) actions.replaceChildren(...(action ? [action] : []))
+      const next = JSON.stringify([facts, text])
+      if (shown === next) return
+      shown = next
+      list.replaceChildren(
+        ...facts.map(({ label, value, now }) => {
+          const fact = h(
+            'p',
+            { className: 'ob-fact' },
+            now && shape(now, 's'),
+            h('span', { className: 'note' }, label),
+            h('strong', { className: 'label ob-num' }, value),
+          )
+          if (now) fact.dataset.now = now
+          return fact
+        }),
+        ...(text ? [h('p', { className: 'ob-fact note ob-num' }, text)] : []),
+      )
+    },
+  }
+}
+
 export interface StageDetails {
   /** Since when, and what to do about it. One line each. */
   details?: readonly (string | null)[]
@@ -93,21 +132,16 @@ export const stage = (...picture: Child[]) => {
   const content = h('div', { className: 'ob-stage-picture' }, ...picture)
   const title = h('span')
   const caption = h('figcaption', { className: 'ob-stage-caption label' }, title)
-  const actions = h('div', { className: 'ob-stage-actions' })
   const symbol = h('span')
   const reason = h('p', { className: 'block-title' })
   const more = h('div', { className: 'ob-stage-details body ob-num' })
   const help = h('div', { className: 'ob-stage-help' })
   const cover = h('div', { className: 'ob-stage-off' }, symbol, reason, more, help)
-  const element = h('figure', { className: 'ob-stage' }, content, caption, actions, cover)
+  const element = h('figure', { className: 'ob-stage' }, content, caption, cover)
   let shown = ''
   return {
     element,
     content,
-    /** What is seen here. More labels can be added behind the first one. */
-    caption,
-    /** For `stageButton`s. They are there as long as the picture is live. */
-    actions,
     set: (mode: StageMode, text: string, { details = [], action = null }: StageDetails = {}) => {
       const live = mode === 'live'
       if (help.firstChild !== action) help.replaceChildren(...(action ? [action] : []))
@@ -117,8 +151,7 @@ export const stage = (...picture: Child[]) => {
       shown = next
       element.dataset.mode = mode
       title.textContent = live ? text : ''
-      caption.hidden = !live
-      actions.hidden = !live
+      caption.hidden = !title.textContent
       cover.hidden = live
       if (live) return
       symbol.replaceChildren(shape(STAGE_SHAPES[mode], 'l'))

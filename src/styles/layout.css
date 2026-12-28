@@ -137,8 +137,8 @@
   }
 }
 
-/* Wide: the picture on the left, the state and the settings on the right. Each column scrolls on its
-   own, so the state never leaves the screen. */
+/* The baby device, wide: the picture on the left, the state and the buttons on the right. Each column
+   scrolls on its own, so the state never leaves the screen. */
 @media (min-width: 900px) {
   .ob-running {
     padding: var(--space-3) var(--space-4) var(--space-4);
@@ -176,7 +176,7 @@
     display: none;
   }
 
-  .ob-running > .ob-watch {
+  .ob-running > .ob-baby {
     grid-template: 'picture state' auto 'picture rest' minmax(0, 1fr) / minmax(0, 1.45fr) minmax(
         0,
         1fr
@@ -187,19 +187,19 @@
     padding: 0;
   }
 
-  .ob-running .ob-watch > * {
+  .ob-running .ob-baby > * {
     align-content: start;
   }
 
-  .ob-running .ob-watch-state {
+  .ob-running .ob-baby-state {
     grid-area: state;
   }
 
-  .ob-running .ob-watch-picture {
+  .ob-running .ob-baby-picture {
     grid-area: picture;
   }
 
-  .ob-running .ob-watch-rest {
+  .ob-running .ob-baby-rest {
     grid-area: rest;
   }
 
@@ -220,12 +220,12 @@
     height: 100dvh;
   }
 
-  .ob-running > .ob-watch {
+  .ob-running > .ob-baby {
     min-height: 0;
   }
 
-  .ob-running .ob-watch-picture,
-  .ob-running .ob-watch-rest {
+  .ob-running .ob-baby-picture,
+  .ob-running .ob-baby-rest {
     overflow-y: auto;
   }
 }

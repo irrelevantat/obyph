@@ -49,7 +49,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
  * stage, so it outlasts reconnects and new streams, but every session starts with the whole picture.
  */
 export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
-  const { element, content, caption, actions } = stage
+  const { element, content } = stage
   /** What is on the screen now, and where a running glide leads. */
   let view = WHOLE
   let goal = WHOLE
@@ -60,16 +60,12 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
   let pressedAt = -Infinity
   let said: string = t.parent.wholePicture
 
-  const factor = h('span', { className: 'ob-num', hidden: true })
   const status = h('span', { className: 'ob-spoken', role: 'status' })
-  const zoomButton = (label: string, zoom: () => number) =>
-    stageButton(label, () => {
-      pressedAt = performance.now()
-      zoomTo(zoom())
-    })
-  const all = zoomButton(t.parent.showAll, () => 1)
-  const smaller = zoomButton(t.parent.smaller, () => stepZoom(goal.zoom, -1))
-  const larger = zoomButton(t.parent.larger, () => stepZoom(goal.zoom, 1))
+  /** Only there while the picture is enlarged. */
+  const all = stageButton(t.parent.wholePicture, () => {
+    pressedAt = performance.now()
+    zoomTo(1)
+  })
 
   const fill = (): Point =>
     fillOf(element.getBoundingClientRect(), { width: video.videoWidth, height: video.videoHeight })
@@ -89,16 +85,15 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
 
   const aim = (next: View) => {
     goal = next
-    const enlarged = goal.zoom > 1
-    const shown = shownZoom(goal.zoom)
-    element.classList.toggle('ob-enlarged', enlarged)
-    factor.hidden = shown === 1
-    setText(factor, factor.hidden ? '' : t.parent.closeUp(shown))
-    larger.ariaDisabled = String(shown === MAX_ZOOM)
-    if (!enlarged && [all, smaller].some((button) => button === document.activeElement)) {
-      element.focus({ preventScroll: true })
-    }
-    all.hidden = smaller.hidden = !enlarged
+    element.classList.toggle('ob-enlarged', goal.zoom > 1)
+    showButton()
+  }
+
+  const showButton = () => {
+    const hidden = !live || goal.zoom === 1
+    // The stage keeps the place of a focused button that disappears.
+    if (hidden && all === document.activeElement) element.focus({ preventScroll: true })
+    all.hidden = hidden
   }
 
   /** Says the factor once the picture rests, not on every step of the way. */
@@ -196,21 +191,18 @@ export const zoomable = (stage: Stage, video: HTMLVideoElement): Stage => {
 
   element.classList.add('ob-zoom')
   element.ariaKeyShortcuts = 'Plus - 0 ArrowUp ArrowDown ArrowLeft ArrowRight'
-  caption.append(' ', factor)
-  actions.append(h('div', { className: 'ob-stage-zoom' }, all, smaller, larger))
-  element.append(status)
+  element.ariaLabel = t.parent.video
+  element.append(all, status)
   aim(WHOLE)
 
   return {
     ...stage,
     set: (mode, text, details) => {
-      // Focused buttons disappear with the picture. The stage keeps the place until it is back.
-      const focused = actions.contains(document.activeElement)
       stage.set(mode, text, details)
       if (live === (mode === 'live')) return
       live = mode === 'live'
       element.tabIndex = live ? 0 : -1
-      if (focused && !live) element.focus({ preventScroll: true })
+      showButton()
     },
   }
 }

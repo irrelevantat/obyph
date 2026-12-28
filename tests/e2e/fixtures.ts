@@ -78,13 +78,32 @@ export const expectLive = async (page: Page): Promise<void> => {
   await expect.poll(time).toBeGreaterThan(before)
 }
 
-/** Opens a settings block by its title. */
-export const openTray = async (page: Page, title: string): Promise<void> => {
-  await page.locator('summary').filter({ hasText: title }).click()
+/** Opens the settings of the running parent device. */
+export const openSettings = async (page: Page): Promise<void> => {
+  const corner = page.getByRole('button', { name: /^Einstellungen/ })
+  if (await corner.isVisible()) await corner.click()
 }
 
-/** Sets the alarm limit in the sound strip. */
+export const closeSettings = (page: Page): Promise<void> =>
+  page.locator('.ob-corner', { hasText: 'Fertig' }).click()
+
+/** A settings block by its title. */
+export const trayOf = (page: Page, title: string) =>
+  page.locator('.ob-tray', {
+    has: page.locator('summary .block-title', { hasText: exactly(title) }),
+  })
+
+const exactly = (text: string) => new RegExp(`^${text}$`)
+
+export const openTray = async (page: Page, title: string): Promise<void> => {
+  await openSettings(page)
+  const tray = trayOf(page, title)
+  if ((await tray.getAttribute('open')) === null) await tray.locator('summary').click()
+}
+
+/** Sets the limit of the noise alarm. */
 export const setLimit = async (page: Page, limit: number): Promise<void> => {
+  await openTray(page, 'Geräuschalarm')
   const line = page.getByRole('slider', { name: 'Grenze' })
   await line.press('Home')
   for (let i = 5; i < limit; i++) await line.press('ArrowUp')
@@ -113,17 +132,19 @@ interface Scene {
   moving: boolean
   light: number
   frozen: boolean
+  /** Amplitude of a steady tone, from 0 to 1. */
+  sound: number
 }
 
 type SceneWindow = typeof window & { scene: Scene }
 
 /**
- * Chrome's fake camera always moves. This one films a cot in a noisy, dim room, and the test decides
- * what happens there.
+ * Chrome's fake camera always moves. This one films a cot in a noisy, dim room and hears nothing, and
+ * the test decides what happens there.
  */
 export const roomCamera = async (device: BrowserContext): Promise<void> => {
   await device.addInitScript(() => {
-    const scene: Scene = { moving: false, light: 1, frozen: false }
+    const scene: Scene = { moving: false, light: 1, frozen: false, sound: 0 }
     ;(window as SceneWindow).scene = scene
     const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 480 })
     const context = canvas.getContext('2d') as CanvasRenderingContext2D
@@ -144,9 +165,18 @@ export const roomCamera = async (device: BrowserContext): Promise<void> => {
       }
     }
     setInterval(draw, 66)
-    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    const microphone = () => {
+      const audio = new AudioContext()
+      const gain = new GainNode(audio, { gain: 0 })
+      const output = audio.createMediaStreamDestination()
+      const tone = new OscillatorNode(audio, { frequency: 440 })
+      tone.connect(gain).connect(output)
+      tone.start()
+      setInterval(() => (gain.gain.value = scene.sound), 50)
+      return output.stream
+    }
     navigator.mediaDevices.getUserMedia = async ({ video, audio } = {}) => {
-      const stream = audio ? await real({ audio }) : new MediaStream()
+      const stream = audio ? microphone() : new MediaStream()
       if (video) for (const track of canvas.captureStream().getTracks()) stream.addTrack(track)
       return stream
     }

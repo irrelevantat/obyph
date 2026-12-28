@@ -29,8 +29,8 @@ export interface MotionWatchOptions {
   mode: () => StageMode
   /** Whether new frames keep coming. */
   arriving: (now: number) => boolean
-  /** Whether the settings are visible. They show the measured movement even without the alarm. */
-  visible: () => boolean
+  /** Gets every measurement, also while the alarm is off. */
+  onShare: (share: number, now: number) => void
   onMotion: (share: number) => void
 }
 
@@ -39,7 +39,7 @@ export interface MotionWatchOptions {
  * stay in memory and are gone after a second.
  */
 export const motionWatch = (options: MotionWatchOptions) => {
-  const { video, settings, change, mode, arriving, visible, onMotion } = options
+  const { video, settings, change, mode, arriving, onShare, onMotion } = options
   const detector = new MotionDetector(
     MOTION_SHARE[settings.motionSensitivity],
     settings.motionSeconds * 1000,
@@ -95,11 +95,6 @@ export const motionWatch = (options: MotionWatchOptions) => {
 
   // A timer, because browsers stop the frame callbacks of a video in a background tab.
   const timer = window.setInterval(() => {
-    if (!settings.motionAlarm && !visible()) {
-      forget()
-      peaks = []
-      return
-    }
     const now = performance.now()
     const live = mode() === 'live' && arriving(now)
     // A new stream or another size is a new picture, not a movement.
@@ -111,7 +106,10 @@ export const motionWatch = (options: MotionWatchOptions) => {
       const blocks = look()
       const moving = blocks !== null && detector.push(blocks, now)
       const { share } = detector
-      if (share !== null) peak = Math.max(peak ?? 0, share)
+      if (share !== null) {
+        peak = Math.max(peak ?? 0, share)
+        onShare(share, now)
+      }
       if (moving && settings.motionAlarm) onMotion(share ?? 0)
     }
     if (now - shownAt < SHOW_MS) return
@@ -162,6 +160,9 @@ export const motionWatch = (options: MotionWatchOptions) => {
         },
       }),
     ],
+    get limit() {
+      return detector.minShare
+    },
     /** Why movement cannot be seen at the moment, or null. */
     problem,
     /** Call it when a setting is about to change the picture. */

@@ -19,7 +19,7 @@ const LAG_MS = 600
 /** After a longer gap the old picture says nothing about movement. */
 const MAX_AGE_MS = 3000
 /** Somebody moving also rests now and then. Shorter breaks do not end a movement. */
-const REST_MS = 1500
+export const REST_MS = 1500
 /** A new stream starts blurry and gets sharp within this time. */
 export const SETTLE_MS = 2000
 

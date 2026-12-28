@@ -1,18 +1,21 @@
 import type { Page } from '@playwright/test'
 import {
   change,
+  closeSettings,
   connect,
   expect,
   expectLive,
+  openSettings,
   openTray,
   pairedDevices,
   roomCamera,
   setLimit,
   test,
+  trayOf,
 } from './fixtures'
 
 const alarmSettings = async (parent: Page) => {
-  await openTray(parent, 'Alarm')
+  await openTray(parent, 'Bewegungsalarm')
   await expect(parent.getByText(/Bewegung jetzt auf \d+ %/)).toBeVisible()
 }
 
@@ -26,9 +29,9 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
 }) => {
   const { baby, parent } = await pairedDevices(devices, roomCamera)
   const alarm = parent.getByRole('alertdialog')
-  const summary = parent.locator('summary').filter({ hasText: 'Alarm' })
+  const summary = trayOf(parent, 'Bewegungsalarm').locator('summary')
 
-  // The movement is measured while the settings are open, but the alarm is off by default.
+  // The movement is always measured, but the alarm is off by default.
   await change(baby, { moving: true })
   await alarmSettings(parent)
   await expect(parent.getByText(/Bewegung jetzt auf [1-9]\d* %/)).toBeVisible()
@@ -38,7 +41,7 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   await expect(parent.getByText('Bewegung jetzt auf 0 %')).toBeVisible()
 
   await turnOn(parent)
-  await expect(summary).toContainText('Bei Bewegung, ohne Signal nach 10 Sekunden')
+  await expect(summary).toContainText('An, ab 1 % des Bildes')
   await parent.waitForTimeout(5000)
   await expect(alarm).toBeHidden()
 
@@ -48,6 +51,7 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   await expect(parent.locator('.ob-alarm')).toHaveAttribute('data-kind', 'motion')
 
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
+  await closeSettings(parent)
   await expect(parent.getByText(/Bewegungsalarm pausiert noch \d+ Sekunden/)).toBeVisible()
   await parent.waitForTimeout(4000)
   await expect(alarm).toBeHidden()
@@ -57,7 +61,7 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   await expectLive(parent)
   await expect(alarm).toContainText('Bewegung')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await openTray(parent, 'Alarm')
+  await openTray(parent, 'Bewegungsalarm')
   await expect(parent.getByLabel('Alarm bei Bewegung')).toBeChecked()
   await expect(parent.getByRole('radio', { name: 'Hoch ab 1 %' })).toBeChecked()
 })
@@ -65,7 +69,7 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
 test('light, a frozen picture and another quality are no movement', async ({ devices }) => {
   const { baby, parent } = await pairedDevices(devices, roomCamera)
   const alarm = parent.getByRole('alertdialog')
-  const inactive = parent.getByText('Bewegungsalarm nicht aktiv.', { exact: true })
+  const inactive = trayOf(parent, 'Bewegungsalarm').getByText('aber nicht aktiv')
   await alarmSettings(parent)
   await turnOn(parent)
 
@@ -87,7 +91,10 @@ test('light, a frozen picture and another quality are no movement', async ({ dev
   await parent.getByRole('radio', { name: 'Nur Ton' }).check()
   await expect(inactive).toBeVisible()
   await expect(parent.getByText('weil nur Ton ankommt')).toBeVisible()
-  await expect(parent.getByText('Bewegungsalarm nicht aktiv, ohne Signal nach')).toBeVisible()
+  await closeSettings(parent)
+  await expect(parent.locator('.ob-facts')).toContainText('Bewegungsalarm nicht aktiv.')
+  await expect(parent.locator('.ob-facts')).toContainText(/Letzte Bewegung ?nicht messbar/)
+  await openSettings(parent)
   await parent.getByRole('radio', { name: /^Mittel 15/ }).check()
   await expect(inactive).toBeHidden()
   await expect(parent.getByText(/Bewegung jetzt auf \d+ %/)).toBeVisible()
@@ -112,6 +119,7 @@ test('noise replaces a running motion alarm, and loss replaces both', async ({ d
   await expect(alarm).toHaveAttribute('data-kind', 'loud')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   // Whoever is on the way to the baby is not alarmed again by its movement.
+  await closeSettings(parent)
   await expect(parent.getByText('Geräusch- und Bewegungsalarm pausieren noch')).toBeVisible()
   await baby.close()
   await expect(alarm).toHaveAttribute('data-kind', 'lost')

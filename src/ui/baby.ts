@@ -262,17 +262,17 @@ export const babyScreen = (
     const leave = h('div')
     const pairingSlot = h('div', { className: 'ob-pile' })
     const foreground = notice('plain', t.common.foreground)
-    const pictureColumn = h('div', { className: 'ob-pile ob-watch-picture' }, picture.element)
+    const pictureColumn = h('div', { className: 'ob-pile ob-baby-picture' }, picture.element)
     const screen = h(
       'div',
       {},
       topBar(screenName(t.places.baby, true), leave),
       h(
         'div',
-        { className: 'ob-pile ob-watch ob-bottom' },
+        { className: 'ob-pile ob-baby ob-bottom' },
         h(
           'div',
-          { className: 'ob-pile ob-watch-state' },
+          { className: 'ob-pile ob-baby-state' },
           state.element,
           cameraProblem.element,
           linkProblem.element,
@@ -281,7 +281,7 @@ export const babyScreen = (
           identityNotice.element,
         ),
         pictureColumn,
-        h('div', { className: 'ob-pile ob-watch-rest' }, controls, pairingSlot, foreground.element),
+        h('div', { className: 'ob-pile ob-baby-rest' }, controls, pairingSlot, foreground.element),
       ),
     )
     /** Before the first pairing only the code matters. Afterwards it is there on request. */
