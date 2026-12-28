@@ -1,8 +1,7 @@
 import { AlarmSound, type AlarmKind } from '../alarm'
 import { t } from '../i18n'
-import { h } from './dom'
 import { clockTime } from './time'
-import { alarmScreen, type AlarmOptions } from './watching'
+import { alarmView, type AlarmOptions, type AlarmView } from './watching'
 
 const TEXTS: Record<AlarmKind | 'test', () => [title: string, hint: string]> = {
   loss: () => [t.alarm.loss, t.alarm.lossHint],
@@ -19,15 +18,24 @@ const LOOKS: Record<AlarmKind | 'test', AlarmOptions['kind']> = {
   test: 'lost',
 }
 
-/** Full-screen alarm with sound. It stays until someone acknowledges it. */
+export interface AlarmPlace {
+  /** Without a picture the alarm fills the screen. */
+  full: boolean
+  /** Shows the alarm, or takes it away. */
+  show: (alarm: AlarmView | null) => void
+  /** Gets the focus when the element that had it is gone. */
+  home?: () => void
+}
+
+/** An alarm with sound. It stays until someone acknowledges it. */
 export class AlarmOverlay {
   private readonly sound = new AlarmSound()
-  private screen: ReturnType<typeof alarmScreen> | null = null
+  private view: AlarmView | null = null
   private focusBefore: Element | null = null
   active: AlarmKind | 'test' | null = null
-  readonly element = h('div')
 
   constructor(
+    private readonly place: AlarmPlace,
     private readonly onAcknowledged: (kind: AlarmKind | 'test') => void = () => undefined,
   ) {}
 
@@ -35,7 +43,8 @@ export class AlarmOverlay {
     if (!this.active) this.focusBefore = document.activeElement
     this.active = kind
     const [title, hint] = TEXTS[kind]()
-    this.screen = alarmScreen({
+    this.view = alarmView({
+      full: this.place.full,
       kind: LOOKS[kind],
       title,
       hint: detail ?? hint,
@@ -46,22 +55,26 @@ export class AlarmOverlay {
         this.onAcknowledged(kind)
       },
     })
-    this.element.replaceChildren(this.screen.element)
-    this.screen.focus()
+    this.place.show(this.view)
+    this.view.focus()
     this.sound.start(kind === 'test' ? 'loss' : kind)
   }
 
   /** The alarm keeps going: an outage at night should not pass unnoticed. */
   markRecovered(): void {
-    if (this.active === 'loss') this.screen?.setRecovered(t.alarm.recovered)
+    if (this.active === 'loss') this.view?.setRecovered(t.alarm.recovered)
   }
 
   close(): void {
+    if (!this.active) return
     this.active = null
-    this.screen = null
+    this.view = null
     this.sound.stop()
-    this.element.replaceChildren()
-    if (this.focusBefore instanceof HTMLElement) this.focusBefore.focus()
+    this.place.show(null)
+    const before = this.focusBefore
+    if (before instanceof HTMLElement && before !== document.body && before.checkVisibility()) {
+      before.focus()
+    } else this.place.home?.()
     this.focusBefore = null
   }
 }

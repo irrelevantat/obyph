@@ -1,13 +1,4 @@
-import {
-  closeSettings,
-  connect,
-  expect,
-  expectLive,
-  openTray,
-  pairedDevices,
-  setLimit,
-  test,
-} from './fixtures'
+import { connect, expect, expectLive, openTray, pairedDevices, setLimit, test } from './fixtures'
 
 test('noise raises its own alarm, pauses after it, and the settings persist', async ({
   devices,
@@ -23,10 +14,9 @@ test('noise raises its own alarm, pauses after it, and the settings persist', as
   await parent.getByLabel('Alarm bei Geräuschen').check()
   await expect(alarm).toContainText('Es ist laut')
   await expect(alarm).toContainText(/Lautstärke \d+, deine Grenze ist 20\./)
-  await expect(parent.locator('.ob-alarm')).toHaveAttribute('data-kind', 'loud')
+  await expect(alarm).toHaveAttribute('data-kind', 'loud')
 
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await closeSettings(parent)
   await expect(parent.getByText(/Geräuschalarm pausiert noch \d+ Sekunden/)).toBeVisible()
   await parent.waitForTimeout(4000)
   await expect(alarm).toBeHidden()

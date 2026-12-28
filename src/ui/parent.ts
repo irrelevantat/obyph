@@ -54,7 +54,11 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
   }
 
   const showReady = (pairing: Pairing) => {
-    const alarm = new AlarmOverlay()
+    const alarmSlot = h('div')
+    const alarm = new AlarmOverlay({
+      full: true,
+      show: (view) => alarmSlot.replaceChildren(...(view ? [view.element] : [])),
+    })
     endSession = () => alarm.close()
     const start = () => {
       endSession()
@@ -81,7 +85,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         },
         notice('plain', t.common.foreground).element,
       ),
-      alarm.element,
+      alarmSlot,
     )
   }
 
@@ -133,13 +137,27 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const watchdog = new Watchdog(settings.lossSeconds * 1000)
     const noise = new NoiseDetector(settings.noiseLevel, settings.noiseSeconds * 1000)
     const history = new LoudnessHistory()
-    const alarm = new AlarmOverlay((kind) => {
-      const now = performance.now()
-      if (kind === 'noise') noise.pause(now, ALARM_PAUSE_MS)
-      // Whoever goes to a loud baby needs no second alarm for its movement.
-      if (kind === 'noise' || kind === 'motion') motion.pause(now, ALARM_PAUSE_MS)
-      showState()
-    })
+    const alarm = new AlarmOverlay(
+      {
+        full: false,
+        show: (view) => {
+          if (disposed) return
+          screen.setAlarm(view)
+          picture.lock(view !== null)
+          showState()
+        },
+        home: () => {
+          if (!disposed) screen.focus()
+        },
+      },
+      (kind) => {
+        const now = performance.now()
+        if (kind === 'noise') noise.pause(now, ALARM_PAUSE_MS)
+        // Whoever goes to a loud baby needs no second alarm for its movement.
+        if (kind === 'noise' || kind === 'motion') motion.pause(now, ALARM_PAUSE_MS)
+        showState()
+      },
+    )
     let disposed = false
     let slowTimer = 0
     let stats = new StatsReader()
@@ -291,7 +309,8 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
                 slow ? t.common.slow : null,
               ]
             : [],
-        action: mode === 'stale' && lostSince !== null ? retry : null,
+        // During an alarm there is only one button.
+        action: mode === 'stale' && lostSince !== null && !alarm.active ? retry : null,
       })
       floating.update(mode, text)
     }
@@ -618,11 +637,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       if (video.videoWidth > 0) screen.setRatio(video.videoHeight / video.videoWidth)
     })
 
-    root.replaceChildren(
-      h('h1', { className: 'ob-spoken' }, t.places.parent),
-      screen.element,
-      alarm.element,
-    )
+    root.replaceChildren(h('h1', { className: 'ob-spoken' }, t.places.parent), screen.element)
     showAlarmValue()
     showPictureValue()
     showTechValue()

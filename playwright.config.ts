@@ -14,6 +14,8 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // A control that is not there should fail soon, not after the whole test.
+    actionTimeout: 20_000,
     permissions: ['camera', 'microphone'],
     launchOptions: {
       args: [

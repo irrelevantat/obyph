@@ -6,7 +6,6 @@ import {
   openSettings,
   openTray,
   pairedDevices,
-  startBaby,
   test,
 } from './fixtures'
 
@@ -575,8 +574,10 @@ test('the keyboard enlarges and moves, and a screen reader hears it', async ({ d
   await expectZoom(parent, 1)
 })
 
-test('the section outlasts other streams and gaps, but not the session', async ({ devices }) => {
-  const { babyDevice, baby, parent } = await pairedDevices(devices)
+test('the section outlasts other streams, but neither an alarm nor the session', async ({
+  devices,
+}) => {
+  const { parent } = await pairedDevices(devices)
   const stage = parent.locator('.ob-stage')
   const whole = wholeButton(parent)
   await parent.mouse.dblclick(...(await look(parent)).at(0.3, 0.3))
@@ -604,27 +605,17 @@ test('the section outlasts other streams and gaps, but not the session', async (
   await expect.poll(width).toBeGreaterThan(320)
   await expectSection()
 
-  // The alarm lies above everything, and nothing of the enlarged picture is left below it.
+  // The alarm shows the whole picture again, and it stays like that.
   await whole.focus()
-  await baby.close()
-  const alarm = parent.getByRole('alertdialog', { name: 'Kein Signal' })
-  await expect(alarm).toBeVisible({ timeout: 12_000 })
-  await expect(parent.getByRole('button', { name: 'Alarm ausschalten' })).toBeFocused()
-  for (const place of [at(0.5, 0.5), at(0.05, 0.05), at(0.95, 0.95)]) {
-    const covered = ([x, y]: Spot) =>
-      document.elementFromPoint(x, y)?.closest('.ob-alarm, .ob-stage')?.className
-    expect(await parent.evaluate(covered, place)).toBe('ob-alarm')
-  }
-  await expect(stage).toHaveAttribute('data-mode', 'stale')
+  await parent.getByRole('button', { name: 'Alarm testen' }).click()
+  expect((await look(parent)).zoom).toBe(1)
   await expect(whole).toBeHidden()
-  await expect(parent.locator('video')).toBeHidden()
-
-  await startBaby(devices, babyDevice)
-  await expect(parent.getByText('Die Verbindung ist wieder da.')).toBeVisible({ timeout: 40_000 })
+  await stage.dblclick()
+  await parent.mouse.wheel(0, -100)
+  expect((await settled(parent)).zoom).toBe(1)
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await expectLive(parent)
-  await expect(whole).toBeVisible()
-  await expectSection()
+  await enlarge(parent)
+  await expectZoom(parent, 1.5)
 
   await parent.reload()
   await connect(parent)

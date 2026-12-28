@@ -48,10 +48,9 @@ test('movement raises its own alarm, pauses after it, and the settings persist',
   await change(baby, { moving: true })
   await expect(alarm).toContainText('Bewegung')
   await expect(alarm).toContainText(/auf [1-9]\d* % der Fläche/)
-  await expect(parent.locator('.ob-alarm')).toHaveAttribute('data-kind', 'motion')
+  await expect(alarm).toHaveAttribute('data-kind', 'motion')
 
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  await closeSettings(parent)
   await expect(parent.getByText(/Bewegungsalarm pausiert noch \d+ Sekunden/)).toBeVisible()
   await parent.waitForTimeout(4000)
   await expect(alarm).toBeHidden()
@@ -119,7 +118,6 @@ test('noise replaces a running motion alarm, and loss replaces both', async ({ d
   await expect(alarm).toHaveAttribute('data-kind', 'loud')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
   // Whoever is on the way to the baby is not alarmed again by its movement.
-  await closeSettings(parent)
   await expect(parent.getByText('Geräusch- und Bewegungsalarm pausieren noch')).toBeVisible()
   await baby.close()
   await expect(alarm).toHaveAttribute('data-kind', 'lost')

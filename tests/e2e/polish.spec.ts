@@ -72,7 +72,9 @@ test('the alarm keeps the focus and does not flash with reduced motion', async (
   await parent.keyboard.press('Tab')
   await expect(acknowledge).toBeFocused()
   await parent.keyboard.press('Enter')
-  await expect(trigger).toBeFocused()
+  // The alarm has closed the settings, so the way back leads to the main screen.
+  await expect(trigger).toBeHidden()
+  await expect(parent.getByRole('button', { name: /^Einstellungen/ })).toBeFocused()
 })
 
 test('the theme follows the device at the start and the choice while running', async ({

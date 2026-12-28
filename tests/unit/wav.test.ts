@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { encodeWav, renderTones, type Pattern } from '../../src/wav'
 
-const pattern: Pattern = { wave: 'square', tones: [[0.1, 440]], length: 0.2, vibration: [] }
+const pattern: Pattern = {
+  wave: 'square',
+  tones: [[0.1, 440]],
+  length: 0.2,
+  vibration: [],
+  repeat: [1, 1],
+}
 
 describe('renderTones', () => {
   it('is loud during a tone and silent around it', () => {

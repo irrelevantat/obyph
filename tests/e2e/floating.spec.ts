@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test'
-import { expect, expectLive, openTray, pairedDevices, startBaby, test } from './fixtures'
+import {
+  expect,
+  expectLive,
+  openSettings,
+  openTray,
+  pairedDevices,
+  startBaby,
+  test,
+} from './fixtures'
 
 // The headless browser implements the whole API and its events, but draws no window. The tests look
 // at the element that the window would show.
@@ -218,11 +226,10 @@ test('an enlarged picture floats as a whole, and the motion alarm still sees all
   await parent.getByRole('radio', { name: 'Hoch ab 1 %' }).check()
   await expect(parent.getByRole('alertdialog')).toHaveAttribute('data-kind', 'motion')
   await parent.getByRole('button', { name: 'Alarm ausschalten' }).click()
-  expect(await zoom()).toBe(4)
-
-  await parent.getByRole('button', { name: 'Ganzes Bild' }).click()
-  await expect.poll(zoom).toBe(1)
+  // The alarm has shown the whole picture.
+  expect(await zoom()).toBe(1)
   await expect.poll(() => kind(parent)).toBe('video')
+  await openSettings(parent)
   await parent.getByRole('button', { name: CLOSE }).click()
   await expect.poll(() => kind(parent)).toBe('closed')
 })

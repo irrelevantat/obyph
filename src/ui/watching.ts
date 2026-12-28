@@ -307,10 +307,37 @@ export interface AlarmOptions {
   since: string
   ackLabel: string
   onAck: () => void
+  /** Fills the screen. Only for the test before connecting, when there is no picture yet. */
+  full: boolean
 }
 
-/** Covers the screen until someone turns it off. */
-export const alarmScreen = ({ kind, title, hint, since, ackLabel, onAck }: AlarmOptions) => {
+const ALARM_TITLE = 'ob-alarm-title'
+
+/** Makes an element an alarm that flashes and that Tab cannot leave, or takes that back. */
+export const raiseAlarm = (element: HTMLElement, kind: AlarmOptions['kind'] | null): void => {
+  element.classList.toggle('ob-flash', kind !== null)
+  element.role = kind && 'alertdialog'
+  element.ariaModal = kind && 'true'
+  if (kind) {
+    element.dataset.kind = kind
+    element.setAttribute('aria-labelledby', ALARM_TITLE)
+  } else {
+    delete element.dataset.kind
+    element.removeAttribute('aria-labelledby')
+  }
+  // The button is the only control. Tab must not lead out of the alarm.
+  element.onkeydown =
+    kind &&
+    ((event) => {
+      if (event.key === 'Tab') event.preventDefault()
+    })
+}
+
+export type AlarmView = ReturnType<typeof alarmView>
+
+/** The words and the button. While the picture is there, `watchScreen` puts them around it. */
+export const alarmView = (options: AlarmOptions) => {
+  const { kind, title, hint, since, ackLabel, onAck, full } = options
   const extra = h('p', { className: 'label ob-alarm-extra', role: 'status' })
   const ack = h(
     'button',
@@ -319,29 +346,24 @@ export const alarmScreen = ({ kind, title, hint, since, ackLabel, onAck }: Alarm
   )
   const element = h(
     'div',
-    { className: 'ob-alarm', role: 'alertdialog', ariaModal: 'true' },
-    h(
-      'div',
-      { className: 'ob-alarm-top' },
-      shape(kind, 'xl'),
-      h('span', { className: 'label ob-num' }, since),
-    ),
+    { className: full ? 'ob-alarm ob-alarm-full' : 'ob-alarm' },
     h(
       'div',
       { className: 'ob-alarm-words' },
-      h('h2', { className: 'alarm', id: 'ob-alarm-title' }, title),
-      h('p', { className: 'body' }, hint),
+      h(
+        'div',
+        { className: 'ob-alarm-title' },
+        shape(kind, 'l'),
+        h('h2', { className: 'alarm', id: ALARM_TITLE }, title),
+      ),
+      h('p', { className: 'body ob-num' }, hint, ' ', h('span', { className: 'ob-nowrap' }, since)),
       extra,
     ),
     ack,
   )
-  element.dataset.kind = kind
-  element.setAttribute('aria-labelledby', 'ob-alarm-title')
-  // The only control. Tab must not lead behind the alarm.
-  element.onkeydown = (event) => {
-    if (event.key === 'Tab') event.preventDefault()
-  }
+  if (full) raiseAlarm(element, kind)
   return {
+    kind,
     element,
     focus: () => ack.focus(),
     setRecovered: (text: string) => setText(extra, text),

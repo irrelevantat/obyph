@@ -4,6 +4,8 @@ export interface Pattern {
   tones: [start: number, frequency: number][]
   length: number
   vibration: number[]
+  /** Seconds from one start to the next, at first and after a while. */
+  repeat: [first: number, later: number]
 }
 
 export const VOLUME = 0.9

@@ -623,44 +623,59 @@ input {
   }
 }
 
-/* Alarm */
-.ob-alarm {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  container-type: inline-size;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-4);
-  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4)
-    max(var(--space-4), env(safe-area-inset-bottom));
-  background: var(--lost);
-  color: var(--on-lost);
-  animation: ob-flash-lost 1s steps(1) infinite;
+/* Alarm: everything but the picture flashes. Nothing is ever laid over it except the live status. */
+.ob-ws[data-view='alarm'] {
+  --frame-left: max(var(--alarm-frame), env(safe-area-inset-left));
+  --frame-right: max(var(--alarm-frame), env(safe-area-inset-right));
+
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--alarm-frame);
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--frame-right)
+    max(var(--alarm-frame), env(safe-area-inset-bottom)) var(--frame-left);
 }
-.ob-alarm[data-kind='loud'] {
-  background: var(--loud);
-  color: var(--on-loud);
-  animation-name: ob-flash-loud;
+.ob-ws-alarm:empty {
+  display: none;
 }
-.ob-alarm[data-kind='motion'] {
-  background: var(--motion);
-  color: var(--on-motion);
-  animation-name: ob-flash-motion;
+.ob-ws-alarm,
+.ob-ws-alarm > .ob-alarm {
+  display: contents;
 }
-.ob-alarm-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+.ob-ws[data-view='alarm'] .ob-alarm-words {
+  grid-row: 1;
+}
+.ob-ws[data-view='alarm'] .ob-ws-picture {
+  grid-row: 2;
+  align-self: center;
+  height: min(100%, (100cqw - var(--frame-left) - var(--frame-right)) * var(--picture, 0.75));
+}
+.ob-ws[data-view='alarm'] .ob-alarm-ack {
+  grid-row: 3;
+}
+.ob-ws[data-view='alarm'] .ob-stage {
+  border-radius: var(--radius-block);
 }
 .ob-alarm-words {
-  align-self: end;
   display: grid;
-  gap: var(--space-2);
-  max-width: 760px;
+  gap: var(--space-1);
+}
+.ob-alarm-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ob-alarm-title .alarm {
+  font-size: 40px;
+  line-height: 1;
+}
+.ob-alarm-title .ob-shape {
+  width: 60px;
+  height: 60px;
 }
 .ob-alarm-extra:empty {
   display: none;
+}
+.ob-nowrap {
+  white-space: nowrap;
 }
 .ob-alarm-ack {
   min-height: 112px;
@@ -671,22 +686,85 @@ input {
   font-size: 24px;
   cursor: pointer;
 }
-.ob-alarm[data-kind='loud'] .ob-alarm-ack {
-  background: var(--on-loud);
-  color: var(--loud);
-}
-.ob-alarm[data-kind='motion'] .ob-alarm-ack {
-  background: var(--on-motion);
-  color: var(--motion);
-}
 .ob-alarm-ack:focus-visible {
   outline-color: currentColor;
   outline-offset: -10px;
 }
-@container (max-width:480px) {
-  .ob-alarm-words .alarm {
-    font-size: 48px;
+@container (min-width: 700px) or (orientation: landscape) {
+  .ob-ws[data-view='alarm'] {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(260px, 30cqw, 420px);
+    gap: var(--alarm-frame) var(--space-4);
+    padding-top: max(var(--alarm-frame), 3cqh, env(safe-area-inset-top));
+    padding-bottom: max(var(--alarm-frame), 3cqh, env(safe-area-inset-bottom));
   }
+  .ob-ws[data-view='alarm'] .ob-ws-picture {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    height: auto;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-words {
+    grid-area: 1 / 2;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-ack {
+    grid-area: 2 / 2;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* A phone on its side: the words and the button share little height. */
+@container (max-height: 480px) and (orientation: landscape) {
+  .ob-ws[data-view='alarm'] .ob-alarm-title {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title .alarm {
+    font-size: 32px;
+  }
+  .ob-ws[data-view='alarm'] .ob-alarm-title .ob-shape {
+    width: 32px;
+    height: 32px;
+  }
+}
+.ob-flash {
+  background: var(--lost);
+  color: var(--on-lost);
+  animation: ob-flash-lost 1s steps(1) infinite;
+}
+.ob-flash[data-kind='loud'] {
+  background: var(--loud);
+  color: var(--on-loud);
+  animation-name: ob-flash-loud;
+}
+.ob-flash[data-kind='motion'] {
+  background: var(--motion);
+  color: var(--on-motion);
+  animation-name: ob-flash-motion;
+}
+.ob-flash[data-kind='loud'] .ob-alarm-ack {
+  background: var(--on-loud);
+  color: var(--loud);
+}
+.ob-flash[data-kind='motion'] .ob-alarm-ack {
+  background: var(--on-motion);
+  color: var(--motion);
+}
+/* Only for the test before connecting, when there is no picture yet. */
+.ob-alarm-full {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4)
+    max(var(--space-4), env(safe-area-inset-bottom));
 }
 /* One change per second: far below the three per second that can trigger seizures. */
 @keyframes ob-flash-lost {
@@ -1046,11 +1124,15 @@ input {
   .ob-stage-button:active > * {
     transform: none;
   }
-  /* No flashing: a still colour inside a heavy frame. */
-  .ob-alarm,
-  .ob-alarm[data-kind='loud'],
-  .ob-alarm[data-kind='motion'] {
+  /* No flashing: a still colour, and a heavy frame around the picture. */
+  .ob-flash,
+  .ob-flash[data-kind] {
     animation: none;
+  }
+  .ob-ws[data-view='alarm'] .ob-stage {
+    outline: 10px solid var(--stage);
+  }
+  .ob-alarm-full {
     border: 20px solid currentColor;
   }
 }
