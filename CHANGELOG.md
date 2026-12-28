@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - The label on the picture is at the top left, because its buttons are at the bottom. The comparison
   under "Technik" is cut in the middle of what is shown, so it also works in an enlarged picture.
 
+### Fixed
+
+- The alarm and the test alarm could be silent in the Home Screen app on iOS. They now play through an
+  audio element, like the sound of the baby, instead of Web Audio alone.
+
 ### Added
 
 - Motion alarm on the parent device with sensitivity, minimum duration, a live measurement and its own

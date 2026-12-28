@@ -29,6 +29,8 @@ Manual, with a baby iPhone (iOS 18.4+) and a desktop browser unless noted:
 - [ ] Parent on an iPhone in Safari, and as a Home Screen app (paste the link).
 - [ ] Sound is audible on an iPhone parent, also with the ring switch on silent.
 - [ ] The test alarm is loud enough in the next room.
+- [ ] iPhone parent, in Safari and as a Home Screen app: the test alarm sounds before and after
+      connecting, and the loss alarm sounds without a tap. Repeat after closing and reopening the app.
 - [ ] Overnight run of 8 hours, baby iPhone on a charger. Note drop-outs, temperature, false alarms.
 - [ ] Lock the baby iPhone: the parent raises the alarm. Unlock: it reconnects without a tap.
 - [ ] Lock the parent iPhone: note what happens. Expected: no alarm while locked.
