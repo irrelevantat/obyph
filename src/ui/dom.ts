@@ -50,5 +50,5 @@ export const SHAPES: Record<Shape, string> = {
 }
 
 /** The shape alone has to tell the state. Never use one as decoration. */
-export const shape = (state: Shape, size: 's' | 'l' | 'xl'): SVGSVGElement =>
+export const shape = (state: Shape, size: 's' | 'm' | 'l' | 'xl'): SVGSVGElement =>
   drawing(`ob-shape ob-shape-${size}`, 48, SHAPES[state])

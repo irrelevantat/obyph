@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - **The picture never leaves the screen.** The main screen of the parent device shows only the picture,
   the live status, the last sound and the last movement. Everything else is behind "Einstellungen",
   next to the picture.
+- The fresher the last sound or movement is, the bigger it is shown: large up to 2 minutes, normal up to
+  30 minutes, small and dim after that. "Letztes" and "Letzte" are gone from the wording.
 - An alarm flashes around the picture instead of covering it, and leaves pauses in which the baby can be
   heard.
 - A live status in green, orange or red replaces "Letztes Signal vor 1 Sekunde". A frozen picture now

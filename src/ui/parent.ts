@@ -12,7 +12,7 @@ import { PeakHistory } from '../history'
 import { isSameLink, MAX_NAME, type Connection } from '../connections'
 import { t } from '../i18n'
 import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
-import { LastSeen } from '../last-seen'
+import { factAge, LastSeen } from '../last-seen'
 import { FilteredView } from '../media/night/view'
 import type { Quality } from '../media/quality'
 import { NoiseDetector } from '../noise'
@@ -425,11 +425,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       now: number,
     ): Fact => {
       const text = t.facts[kind]
-      if (measured && current) return { label: text.current, value: t.facts.now, now: kind }
       const { label } = text
-      if (at !== null) return { label, value: t.facts.ago((now - at) / 1000) }
+      if (measured && current) return { kind, label, value: t.facts.now, age: 'now' }
+      if (at !== null) {
+        return { kind, label, value: t.facts.ago((now - at) / 1000), age: factAge(now - at) }
+      }
+      // Something is missing here, so it must not fade.
+      if (!measured) return { kind, label, value: t.facts.unmeasured, age: 'recent' }
       const since = clockTime(start?.clock ?? Date.now())
-      return { label, value: measured ? text.none(since) : t.facts.unmeasured }
+      return { kind, label: text.none, value: t.facts.since(since), age: 'none' }
     }
     const readFacts = (now: number): Fact[] => {
       if (lastBeat === null) return []

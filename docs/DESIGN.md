@@ -1,6 +1,6 @@
 # Design
 
-The design system of the app, version 2. Tokens are in `src/styles/tokens.css`, components in
+The design system of the app, version 2.1. Tokens are in `src/styles/tokens.css`, components in
 `src/styles/components.css`, `src/ui/components.ts`, `src/ui/watching.ts`, `src/ui/watch-screen.ts`,
 `src/ui/limit-strip.ts` and `src/ui/connection-list.ts`, page layout in `src/styles/layout.css`.
 
@@ -36,9 +36,28 @@ A baby monitor is read by someone half asleep, across a dark room, in one second
 
 Never reuse these fills or shapes for anything else.
 
+## Last sound and last movement
+
+`LastSeen` stands in the lower left corner of the picture. The fresher a fact is, the bigger it is shown. Each line has an age of its own:
+
+| Age      | When                 | Text                         | Look                                                 |
+| -------- | -------------------- | ---------------------------- | ---------------------------------------------------- |
+| `now`    | It is happening      | Bewegung **jetzt**           | Alarm color, shape 32px, time in `fresh`             |
+| `fresh`  | Up to 2 minutes ago  | Bewegung **vor 10 Sekunden** | Time in `fresh` below the label, `on-stage`          |
+| `recent` | Up to 30 minutes ago | Bewegung **vor 12 Minuten**  | One line, time in `label`, `on-stage`                |
+| `recent` | Not measured         | Bewegung **nicht messbar**   | The same. Something is missing, so it must not fade. |
+| `old`    | Longer ago           | Bewegung vor 1 Stunde        | One line in `note`, `on-stage-soft`                  |
+| `none`   | Not since the start  | Kein Geräusch seit 14:29 Uhr | Like `old`                                           |
+
+- Sound is always the upper line, so nobody has to search.
+- Color and shape only for `now`. What is over must not look like an alarm.
+- The size changes at once, without animation. The block grows upward from its corner.
+- `fresh` falls to 22px in a picture up to 420px high or 340px wide, and while „Ganzes Bild“ is shown.
+- Without a picture the reason stands above the facts, or beside them on a phone on its side.
+
 ## Color
 
-- Color is a ground, never a text color. Text is `ink` or `ink-soft`; on a colored block it is that block's `on-…` token.
+- Color is a ground, never a text color. Text is `ink` or `ink-soft`; on a colored block it is that block's `on-…` token. On the stage quiet text is `on-stage-soft`, because `ink-soft` is dark in the day theme.
 - `ground` shows only as the joint between blocks and behind titles. Everything else sits on `block`; controls sink into `block-sunk`.
 - `go` marks the single step forward on a screen and controls that are switched on.
 - `watch` barely glows at night on purpose. `live` is brighter, because it is small and has to read as green.
@@ -49,9 +68,10 @@ Never reuse these fills or shapes for anything else.
 
 ## Type
 
-- Gabarito (`font-display`) for `alarm`, `state`, `title` and `block-title`. It is round and heavy like the shapes.
+- Gabarito (`font-display`) for `alarm`, `state`, `title`, `block-title` and `fresh`. It is round and heavy like the shapes.
 - Atkinson Hyperlegible Next (`font-text`) for everything that is read. It was drawn for low vision, and tired eyes at 3 a.m. are close to that.
 - `state` appears only on the baby device, `alarm` only during an alarm.
+- `fresh` (28px) is only for the time in `LastSeen`.
 - Nothing is smaller than `note` (16px). Instructions are `body` (18px).
 - Numbers that change use tabular figures (`ob-num`).
 - Both fonts are files under `src/fonts/` with an open license. Serve them from the app's own origin.
@@ -78,14 +98,14 @@ Never reuse these fills or shapes for anything else.
 
 The interface is German first and says „du“. Write short main clauses, with a verb and an object on every button.
 
-| Write                         | Not                           |
-| ----------------------------- | ----------------------------- |
-| Es ist laut                   | Das Baby schreit              |
-| Kein Signal                   | Fehler: Verbindung verloren!  |
-| Live, Verzögert 5 s           | Letztes Signal vor 5 Sekunden |
-| Letzte Bewegung vor 3 Minuten | Baby schläft seit 3 Minuten   |
-| Bildschirm abdunkeln          | Dimmen                        |
-| Beim Baby / Bei dir           | Sender / Empfänger            |
+| Write                  | Not                           |
+| ---------------------- | ----------------------------- |
+| Es ist laut            | Das Baby schreit              |
+| Kein Signal            | Fehler: Verbindung verloren!  |
+| Live, Verzögert 5 s    | Letztes Signal vor 5 Sekunden |
+| Bewegung vor 3 Minuten | Baby schläft seit 3 Minuten   |
+| Bildschirm abdunkeln   | Dimmen                        |
+| Beim Baby / Bei dir    | Sender / Empfänger            |
 
 - A problem names what is wrong and then what to do: „Kein Zugriff auf Kamera und Mikrofon. Erlaube beides im Browser und versuch es noch einmal.“
 - No exclamation marks, not even in an alarm. No emoji.

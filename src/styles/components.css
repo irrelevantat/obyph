@@ -256,6 +256,28 @@ input {
   background: var(--stage);
   color: var(--on-stage);
 }
+.ob-fact-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+}
+/* What is fresh gets a line of its own for the time. */
+.ob-fact:is([data-age='now'], [data-age='fresh']) {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  padding: 8px 12px 10px;
+}
+.ob-fact:is([data-age='now'], [data-age='fresh']) .ob-fact-text {
+  display: grid;
+}
+.ob-fact:is([data-age='old'], [data-age='none']) {
+  padding-block: 3px 4px;
+  color: var(--on-stage-soft);
+}
+.ob-fact:is([data-age='old'], [data-age='none']) strong {
+  font-weight: 400;
+}
 .ob-fact[data-now='loud'] {
   background: var(--loud);
   color: var(--on-loud);
@@ -594,6 +616,14 @@ input {
 .ob-ws-picture:has(.ob-stage-button:not([hidden])) > .ob-facts {
   max-width: calc(100% - 140px);
 }
+.ob-ws-picture:has(.ob-stage-button:not([hidden])) .ob-fact .fresh {
+  font-size: 22px;
+}
+@container ob-picture (max-height: 420px) or (max-width: 340px) {
+  .ob-fact .fresh {
+    font-size: 22px;
+  }
+}
 /* Without a picture the reason stands below the live status, and scrolls if it has to. */
 .ob-ws-picture .ob-stage-off {
   top: calc(var(--touch) + var(--space-1));
@@ -602,13 +632,25 @@ input {
   overflow-y: auto;
 }
 .ob-ws-picture:has(> .ob-facts:not([hidden])) .ob-stage-off {
-  bottom: 80px;
+  /* The facts grow and shrink with their age. The script measures them. */
+  bottom: calc(var(--facts-height, 72px) + 2 * var(--space-1));
   padding-bottom: 0;
 }
 @container ob-picture (max-height: 420px) {
   .ob-stage-off .ob-shape-l {
     width: 32px;
     height: 32px;
+  }
+}
+/* A phone on its side is too low for both, so the reason stands beside the facts. */
+@container ob-picture (max-height: 420px) and (min-width: 500px) {
+  .ob-ws-picture > .ob-stage:not([data-mode='live']) ~ .ob-facts {
+    max-width: 50%;
+  }
+  .ob-ws-picture:has(> .ob-facts:not([hidden])) .ob-stage-off {
+    left: calc(var(--facts-width, 50%) + var(--space-1));
+    bottom: 0;
+    padding-bottom: var(--space-1);
   }
 }
 /* Settings: the picture stays on top, the panel scrolls below it. */

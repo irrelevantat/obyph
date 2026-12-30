@@ -92,7 +92,7 @@ test('light, a frozen picture and another quality are no movement', async ({ dev
   await expect(parent.getByText('weil nur Ton ankommt')).toBeVisible()
   await closeSettings(parent)
   await expect(parent.locator('.ob-facts')).toContainText('Bewegungsalarm nicht aktiv.')
-  await expect(parent.locator('.ob-facts')).toContainText(/Letzte Bewegung ?nicht messbar/)
+  await expect(parent.locator('.ob-facts')).toContainText(/Bewegung ?nicht messbar/)
   await openSettings(parent)
   await parent.getByRole('radio', { name: /^Mittel 15/ }).check()
   await expect(inactive).toBeHidden()

@@ -16,6 +16,11 @@ export const MOTION_SECONDS = { min: 1, max: 10, step: 0.5, default: 2 }
 /** Without a heartbeat for this long, the parent no longer claims to be watching. */
 export const FRESH_MS = 3500
 
+/** Up to this age the last sound or movement is shown big. */
+export const FACT_FRESH_MS = 2 * 60_000
+/** Beyond this age it steps back. */
+export const FACT_OLD_MS = 30 * 60_000
+
 /** Time to reach the baby before the noise or motion alarm can start again. */
 export const ALARM_PAUSE_MS = 60_000
 

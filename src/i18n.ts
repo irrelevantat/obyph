@@ -285,15 +285,14 @@ const de = {
   /** The last sound and the last movement on the main screen. */
   facts: {
     loud: {
-      label: 'Letztes Geräusch',
-      current: 'Geräusch',
-      none: (time: string) => `keins seit ${time} Uhr`,
+      label: 'Geräusch',
+      none: 'Kein Geräusch',
     },
     motion: {
-      label: 'Letzte Bewegung',
-      current: 'Bewegung',
-      none: (time: string) => `keine seit ${time} Uhr`,
+      label: 'Bewegung',
+      none: 'Keine Bewegung',
     },
+    since: (time: string) => `seit ${time} Uhr`,
     now: 'jetzt',
     unmeasured: 'nicht messbar',
     ago: (seconds: number) => `vor ${timeSpan(seconds, DE_UNITS)}`,
@@ -668,15 +667,14 @@ const en: typeof de = {
 
   facts: {
     loud: {
-      label: 'Last sound',
-      current: 'Sound',
-      none: (time) => `none since ${time}`,
+      label: 'Sound',
+      none: 'No sound',
     },
     motion: {
-      label: 'Last movement',
-      current: 'Movement',
-      none: (time) => `none since ${time}`,
+      label: 'Movement',
+      none: 'No movement',
     },
+    since: (time) => `since ${time}`,
     now: 'now',
     unmeasured: 'cannot be measured',
     ago: (seconds) => `${timeSpan(seconds, EN_UNITS)} ago`,
