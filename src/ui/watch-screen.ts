@@ -31,6 +31,11 @@ export const watchScreen = ({ stage, live, facts, settings }: WatchScreenOptions
     panel,
     slot,
   )
+  // The words on an empty stage end where the facts begin: above them, or beside them on low screens.
+  new ResizeObserver(() => {
+    grid.style.setProperty('--facts-height', `${facts.offsetHeight}px`)
+    grid.style.setProperty('--facts-width', `${facts.offsetWidth}px`)
+  }).observe(facts)
   let open = false
   let hints = 0
   let alarm: AlarmView | null = null

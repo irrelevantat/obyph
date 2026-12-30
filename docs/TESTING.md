@@ -190,3 +190,19 @@ Manual, with an iPhone as the parent device unless noted, in Safari and as a Hom
 - [ ] Update from version 1: the pairing is in the list as „Früher verbunden“ and connects.
 - [ ] Two baby devices: switch between them through the list.
 - [ ] Overnight run: note battery drain and temperature, because motion is now always measured.
+
+### Version 2.1: the fresher, the bigger
+
+Automated: both age limits to the millisecond, the change of size without a new event, the fixed order,
+the words in German and English, no overlap with „Ganzes Bild“ or the reason on an empty stage at 360,
+375, 393 and 734px width.
+
+Manual, with an iPhone as the parent device, upright and on its side:
+
+- [ ] From across the bed, a movement a few seconds ago is noticed before „Kein Geräusch seit …“.
+- [ ] After 2 minutes without a new event the line gets smaller, after 30 minutes also dimmer. The dim
+      line is still readable in the night, day and red theme.
+- [ ] Enlarge the picture while both lines are fresh: „Ganzes Bild“ is free and easy to hit.
+- [ ] Turn off the baby device right after a sound and a movement, then end the alarm: the reason and
+      „Jetzt neu verbinden“ are visible without scrolling, and nothing covers them. On its side, the
+      facts stand to the left of them, clear of the camera cutout.

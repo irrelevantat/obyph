@@ -1,3 +1,4 @@
+import type { FactAge } from '../last-seen'
 import type { StageMode } from '../live'
 import { h, noop, setText, shape, type Child, type State } from './dom'
 
@@ -82,13 +83,24 @@ export const STAGE_SHAPES: Record<StageMode, State> = {
 }
 
 export interface Fact {
+  kind: 'loud' | 'motion'
   label: string
   value: string
-  /** Set while it is happening. */
-  now?: 'loud' | 'motion' | false
+  age: FactAge
 }
 
-/** The last sound and the last movement. All the main screen says besides the live status. */
+const FACT_TYPE: Record<FactAge, string> = {
+  now: 'fresh',
+  fresh: 'fresh',
+  recent: 'label',
+  old: 'note',
+  none: 'note',
+}
+
+/**
+ * The last sound and the last movement. All the main screen says besides the live status. The order
+ * never changes, only the size: the fresher, the bigger.
+ */
 export const lastSeen = () => {
   const list = h('div', { className: 'ob-facts-list' })
   const actions = h('div', { className: 'ob-facts-action' })
@@ -103,15 +115,20 @@ export const lastSeen = () => {
       if (shown === next) return
       shown = next
       list.replaceChildren(
-        ...facts.map(({ label, value, now }) => {
+        ...facts.map(({ kind, label, value, age }) => {
           const fact = h(
             'p',
             { className: 'ob-fact' },
-            now && shape(now, 's'),
-            h('span', { className: 'note' }, label),
-            h('strong', { className: 'label ob-num' }, value),
+            age === 'now' && shape(kind, 'm'),
+            h(
+              'span',
+              { className: 'ob-fact-text' },
+              h('span', { className: 'note' }, label),
+              h('strong', { className: `${FACT_TYPE[age]} ob-num` }, value),
+            ),
           )
-          if (now) fact.dataset.now = now
+          fact.dataset.age = age
+          if (age === 'now') fact.dataset.now = kind
           return fact
         }),
         ...(text ? [h('p', { className: 'ob-fact note ob-num' }, text)] : []),
