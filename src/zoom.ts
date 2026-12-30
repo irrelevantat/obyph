@@ -29,6 +29,16 @@ const ALMOST_WHOLE = 1.1
 /** How much the picture still follows beyond the maximum. */
 const GIVE = 0.2
 
+/** Degrees clockwise. */
+export const TURNS = [0, 90, 180, 270] as const
+export type Turn = (typeof TURNS)[number]
+
+export const nextTurn = (turn: Turn): Turn => TURNS[TURNS.indexOf(turn) + 1] ?? 0
+
+/** The size of a picture once it is turned. */
+export const turnSize = ({ width, height }: Size, turn: Turn): Size =>
+  turn % 180 === 0 ? { width, height } : { width: height, height: width }
+
 /** How much of the stage the whole picture fills. One side is always 1, bars take the rest. */
 export const fillOf = (stage: Size, picture: Size): Point => {
   const ratio = (picture.width * stage.height) / (picture.height * stage.width)

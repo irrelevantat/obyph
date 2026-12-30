@@ -160,7 +160,7 @@ export const rememberConnection = (pairing: Pairing): void => {
 
 export const changeConnection = (
   pairing: Pairing,
-  change: Partial<Pick<Connection, 'name' | 'lastAt'>>,
+  change: Partial<Pick<Connection, 'name' | 'lastAt' | 'turn'>>,
 ): void => {
   write(CONNECTIONS, updateConnection(loadConnections(), pairing, change))
 }

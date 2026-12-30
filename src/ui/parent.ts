@@ -9,7 +9,7 @@ import {
   SLOW_CONNECT_MS,
 } from '../config'
 import { PeakHistory } from '../history'
-import { MAX_NAME, type Connection } from '../connections'
+import { isSameLink, MAX_NAME, type Connection } from '../connections'
 import { t } from '../i18n'
 import { liveStatus, stageMode, type PictureState, type Signals, type StageMode } from '../live'
 import { LastSeen } from '../last-seen'
@@ -35,6 +35,7 @@ import {
 import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
+import { nextTurn, turnSize } from '../zoom'
 import { AlarmOverlay } from './alarm-overlay'
 import { button, choice, field, note, notice, slider, toggle, tray } from './components'
 import { connectionList, nameOf } from './connection-list'
@@ -263,6 +264,18 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const view = new FilteredView(video, () => viewProblem.set(t.dark.viewFailed))
     const picture = zoomable(stage(video, view.canvas), video)
     const floating = floatingPicture(video, view.canvas)
+    let turn = loadConnections().find((entry) => isSameLink(entry, pairing))?.turn ?? 0
+    const showTurn = () => {
+      picture.turn(turn)
+      floating.setTurned(turn !== 0)
+      showRatio()
+    }
+    const showRatio = () => {
+      const { videoWidth: width, videoHeight: height } = video
+      if (width === 0) return
+      const size = turnSize({ width, height }, turn)
+      screen.setRatio(size.height / size.width)
+    }
     const showView = () => {
       if (settings.quality === 'audio') view.stop()
       else view.set(settings.view)
@@ -582,6 +595,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     }
 
     const applyProblem = notice('wait')
+    const turnButton = button({
+      label: t.parent.turn,
+      onClick: () => {
+        turn = nextTurn(turn)
+        changeConnection(pairing, { turn })
+        showTurn()
+        showPictureValue()
+      },
+    })
     const pictureTray = tray(
       { title: t.parent.picture, ...changeLabels },
       choice({
@@ -600,11 +622,15 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
         },
       }),
       applyProblem.element,
+      turnButton,
       ...floating.controls,
     )
     const showPictureValue = () => {
       const { label, frameRate } = t.parent.qualities[settings.quality]
-      pictureTray.setValue(t.parent.pictureValue(label, frameRate))
+      const audio = settings.quality === 'audio'
+      const value = t.parent.pictureValue(label, frameRate)
+      pictureTray.setValue(turn === 0 || audio ? value : `${value}, ${t.parent.turned(turn)}`)
+      turnButton.hidden = audio
     }
 
     const changeNight = (update: NightChange) => {
@@ -727,11 +753,10 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       ],
     })
     // The baby device was turned, or it has another camera.
-    video.addEventListener('resize', () => {
-      if (video.videoWidth > 0) screen.setRatio(video.videoHeight / video.videoWidth)
-    })
+    video.addEventListener('resize', showRatio)
 
     root.replaceChildren(h('h1', { className: 'ob-spoken' }, t.places.parent), screen.element)
+    showTurn()
     showAlarmValue()
     showPictureValue()
     showTechValue()

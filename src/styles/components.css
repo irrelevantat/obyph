@@ -390,6 +390,25 @@ input {
   height: 100%;
   object-fit: contain;
 }
+/* A turned picture. On its side it is as wide as the stage is high, so that it fits again. */
+.ob-stage-picture:is([data-turn='90'], [data-turn='270']) {
+  container-type: size;
+}
+.ob-stage-picture:is([data-turn='90'], [data-turn='270']) > * {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 100cqh;
+  height: 100cqw;
+}
+.ob-stage-picture[data-turn='90'] > * {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.ob-stage-picture[data-turn='180'] > * {
+  transform: rotate(180deg);
+}
+.ob-stage-picture[data-turn='270'] > * {
+  transform: translate(-50%, -50%) rotate(270deg);
+}
 /* The red theme promises red light only, so the picture is tinted too. */
 [data-theme='red'] .ob-stage-picture {
   isolation: isolate;

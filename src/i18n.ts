@@ -202,6 +202,8 @@ const de = {
     video: 'Live-Bild vom Babygerät',
     closeUp: (zoom: number) => `Ausschnitt ${number(zoom)}×`,
     wholePicture: 'Ganzes Bild',
+    turn: 'Um 90° drehen',
+    turned: (degrees: number) => `um ${degrees}° gedreht`,
     sounds: 'Geräusche',
     soundNow: (level: number) => `Jetzt ${level}`,
 
@@ -325,6 +327,7 @@ const de = {
     close: 'Kleines Fenster schließen',
     hint: 'Das Bild läuft im kleinen Fenster weiter. Lass diese Seite offen und das Gerät wach. Sonst kommt kein Alarm.',
     unfiltered: 'Das kleine Fenster zeigt das Bild ohne Aufhellung.',
+    unturned: 'Das kleine Fenster zeigt das Bild ungedreht.',
     failed: 'Das kleine Fenster lässt sich hier nicht öffnen. Lass diese Seite im Vordergrund.',
     stuck:
       'Das kleine Fenster ist zu, weil das Bild dort stehen blieb. Lass diese Seite im Vordergrund.',
@@ -590,6 +593,8 @@ const en: typeof de = {
     video: 'Live picture from the baby device',
     closeUp: (zoom) => `Close-up ${number(zoom)}×`,
     wholePicture: 'Whole picture',
+    turn: 'Rotate by 90°',
+    turned: (degrees) => `rotated by ${degrees}°`,
     sounds: 'Sounds',
     soundNow: (level) => `Now ${level}`,
 
@@ -705,6 +710,7 @@ const en: typeof de = {
     close: 'Close small window',
     hint: 'The picture continues in the small window. Keep this page open and the device awake. Otherwise there is no alarm.',
     unfiltered: 'The small window shows the picture without brightening.',
+    unturned: 'The small window shows the picture without rotation.',
     failed: 'The small window cannot be opened here. Keep this page in the foreground.',
     stuck:
       'The small window was closed because its picture stood still. Keep this page in the foreground.',
