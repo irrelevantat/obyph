@@ -68,6 +68,7 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
   let opening = false
   let disposed = false
   let mode: StageMode = 'waiting'
+  let turned = false
   let text = ''
 
   const toggle = button({
@@ -123,7 +124,12 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
   }
 
   const showHint = () => {
-    hint.set(guard?.unfiltered ? `${t.floating.unfiltered} ${t.floating.hint}` : t.floating.hint)
+    const parts = [
+      guard?.unfiltered && t.floating.unfiltered,
+      turned && t.floating.unturned,
+      t.floating.hint,
+    ]
+    hint.set(parts.filter(Boolean).join(' '))
   }
 
   const open = async () => {
@@ -210,6 +216,11 @@ export const floatingPicture = (video: HTMLVideoElement, filtered: HTMLCanvasEle
       text = nextText
       if (changed) showButton()
       check()
+    },
+    /** The window shows the picture as it arrives. It only says so. */
+    setTurned: (next: boolean) => {
+      turned = next
+      if (guard) showHint()
     },
     stop: () => {
       disposed = true

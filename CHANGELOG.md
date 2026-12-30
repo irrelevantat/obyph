@@ -41,6 +41,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - The parent's sound starts again when media keys or browser controls pause or mute it.
 - The picture can be enlarged up to 4× and moved on the parent device: with two fingers, a double tap,
   the mouse, a trackpad or the keyboard.
+- The picture can be rotated in steps of 90° on the parent device, under "Einstellungen", "Bild". Each
+  connection remembers its own rotation.
 - Iteration 5: Home Screen app with icons, English translation, connection quality indicator, outage
   time with a retry button, focus handling and reduced motion support for alarms.
 - Iteration 4: night lab with five independent test modes (camera exposure, low frame rate, filter on

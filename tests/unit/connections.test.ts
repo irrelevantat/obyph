@@ -24,6 +24,7 @@ const entry = (id: string, lastAt: number | null = null): Connection => ({
   name: null,
   firstAt: lastAt,
   lastAt,
+  turn: 0,
 })
 const linkOf = ({ roomId, key }: Connection) => ({ roomId, key })
 const rooms = (list: readonly Connection[]) => list.map(({ roomId }) => roomId)
@@ -36,7 +37,7 @@ describe('the list', () => {
 
   it('leaves out damaged entries and repairs damaged values', () => {
     const unpinned = { ...entry('x', 5), pin: undefined }
-    const odd = { ...entry('a', 5), name: 7, lastAt: 'today', firstAt: -1, extra: true }
+    const odd = { ...entry('a', 5), name: 7, lastAt: 'today', firstAt: -1, turn: 45, extra: true }
     expect(parseConnections([null, 3, unpinned, odd, { ...entry('b', 9), key: 1 }])).toEqual([
       entry('a'),
     ])
@@ -62,6 +63,8 @@ describe('the list', () => {
       ...entry('b', 10),
       lastAt: 30,
     })
+    const [turned] = updateConnection(list, entry('a'), { turn: 270 })
+    expect(parseConnections([turned])[0]?.turn).toBe(270)
     expect(updateConnection(list, entry('a'), { name: '  Mia ' })[0]?.name).toBe('Mia')
     expect(updateConnection(list, entry('a'), { name: '   ' })[0]?.name).toBeNull()
     const rest = removeConnection(list, entry('a'))

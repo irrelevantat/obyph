@@ -1,4 +1,5 @@
 import { isPairing, type Pairing } from './pairing'
+import { TURNS, type Turn } from './zoom'
 
 /** A baby device that this parent device was connected to. */
 export interface Connection extends Pairing {
@@ -8,6 +9,8 @@ export interface Connection extends Pairing {
   /** Times in milliseconds. Null for a pairing from before there was a list. */
   firstAt: number | null
   lastAt: number | null
+  /** How its picture is turned here. Each baby device stands in its own way. */
+  turn: Turn
 }
 
 const MAX_CONNECTIONS = 8
@@ -25,7 +28,7 @@ const parseName = (value: unknown): string | null =>
 const parseConnection = (value: unknown): Connection | null => {
   if (!isPairing(value) || value.pin === undefined) return null
   const { roomId, key, pin } = value
-  const { name, firstAt, lastAt } = value as unknown as Record<string, unknown>
+  const { name, firstAt, lastAt, turn } = value as unknown as Record<string, unknown>
   return {
     roomId,
     key,
@@ -33,6 +36,7 @@ const parseConnection = (value: unknown): Connection | null => {
     name: parseName(name),
     firstAt: parseTime(firstAt),
     lastAt: parseTime(lastAt),
+    turn: TURNS.find((known) => known === turn) ?? 0,
   }
 }
 
@@ -55,13 +59,13 @@ export const addConnection = (
 ): Connection[] =>
   pin === undefined || list.some((entry) => isSameLink(entry, { roomId, key }))
     ? [...list]
-    : tidy([{ roomId, key, pin, name: null, firstAt: now, lastAt: now }, ...list])
+    : tidy([{ roomId, key, pin, name: null, firstAt: now, lastAt: now, turn: 0 }, ...list])
 
 /** Changes an entry if it is still there. One that was removed does not come back. */
 export const updateConnection = (
   list: readonly Connection[],
   pairing: Pairing,
-  change: Partial<Pick<Connection, 'name' | 'lastAt'>>,
+  change: Partial<Pick<Connection, 'name' | 'lastAt' | 'turn'>>,
 ): Connection[] =>
   tidy(
     list.map((entry) => {

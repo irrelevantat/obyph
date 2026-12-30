@@ -13,8 +13,10 @@ import {
   stretchZoom,
   throwView,
   transformOf,
+  turnSize,
   WHOLE,
   type Point,
+  type Turn,
   type View,
 } from '../zoom'
 import { h, setText } from './dom'
@@ -54,11 +56,14 @@ export const zoomable = (
 ): Stage & {
   /** An alarm shows the whole picture, and nothing on it can be used until it is over. */
   lock: (locked: boolean) => void
+  /** Turns the picture and shows all of it. */
+  turn: (turn: Turn) => void
 } => {
   const { element, content } = stage
   /** What is on the screen now, and where a running glide leads. */
   let view = WHOLE
   let goal = WHOLE
+  let turn: Turn = 0
   /** Where the hand was last. */
   let grip = MIDDLE
   let frame = 0
@@ -77,7 +82,10 @@ export const zoomable = (
   const usable = () => live && !locked
 
   const fill = (): Point =>
-    fillOf(element.getBoundingClientRect(), { width: video.videoWidth, height: video.videoHeight })
+    fillOf(
+      element.getBoundingClientRect(),
+      turnSize({ width: video.videoWidth, height: video.videoHeight }, turn),
+    )
   const toStage = ({ x, y }: Point): Point => {
     const { left, top, width, height } = element.getBoundingClientRect()
     return { x: (x - left) / width - 0.5, y: (y - top) / height - 0.5 }
@@ -230,6 +238,12 @@ export const zoomable = (
         setText(status, '')
       }
       showUsable()
+    },
+    turn: (next) => {
+      turn = next
+      content.dataset.turn = String(turn)
+      jump(WHOLE)
+      rest()
     },
   }
 }

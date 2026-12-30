@@ -62,6 +62,9 @@ baby is.
 computer with Ctrl and the mouse wheel or a double click. Drag it to see another part, and tap "Ganzes
 Bild" to see everything again. The alarms do not depend on what is shown.
 
+**A picture on its side:** "Um 90° drehen" in the settings under "Bild" rotates it. The parent device
+remembers this for each baby device. The small window shows the picture without rotation.
+
 **Dark room:** "Dunkles Zimmer" in the settings of the parent device brightens the picture and turns on a red night
 light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/NIGHT-MODE-TESTS.md) explains how to compare them.
 
