@@ -6,7 +6,8 @@ import { DEFAULT_LIGHT } from '../media/night/settings'
 import { createPairing, type Pairing } from '../pairing'
 import type { Message } from '../protocol'
 import { PartnerLink } from '../room'
-import { loadPairing, savePairing, saveSettings } from '../storage'
+import { loadPairing, loadSettings, savePairing, saveSettings } from '../storage'
+import { hidesTailnet, prepareTailnet } from '../tailnet'
 import { WakeLock } from '../wakelock'
 import { button, linkButton, notice, screenName, topBar } from './components'
 import { h, noop } from './dom'
@@ -82,6 +83,7 @@ export const babyScreen = (
     const cameraProblem = notice('wait')
     const wakeNotice = notice('wait')
     const identityNotice = notice('wait')
+    const tailscaleNotice = notice('wait')
     const preview = h('video', {
       muted: true,
       autoplay: true,
@@ -279,6 +281,7 @@ export const babyScreen = (
           slow.element,
           wakeNotice.element,
           identityNotice.element,
+          tailscaleNotice.element,
         ),
         pictureColumn,
         h('div', { className: 'ob-pile ob-baby-rest' }, controls, pairingSlot, foreground.element),
@@ -308,6 +311,15 @@ export const babyScreen = (
     showPhase()
     showState()
 
+    const startLink = async () => {
+      if (loadSettings().tailscale && hidesTailnet()) {
+        const address = await prepareTailnet(true)
+        if (disposed) return
+        tailscaleNotice.set(address ? null : t.tailscale.missing)
+      }
+      link.start()
+    }
+
     void capture.acquire().then(
       () => {
         if (disposed) {
@@ -318,7 +330,7 @@ export const babyScreen = (
         started = true
         waitForPartner()
         link.setStream(media.outgoing)
-        link.start()
+        void startLink()
       },
       (error: unknown) => {
         if (!disposed) showStart(captureError(error))

@@ -68,6 +68,18 @@ const de = {
     disclaimer: 'Experimentelles Projekt, kein geprüftes Medizin- oder Sicherheitsprodukt.',
   },
 
+  tailscale: {
+    title: 'Tailscale',
+    value: (on: boolean): string => (on ? 'An' : 'Aus'),
+    text: 'Nur nötig, wenn du die App Tailscale nutzt. Dann finden sich die Geräte auch ohne gemeinsames WLAN. Schalte es auf jedem iPhone, iPad und Mac mit Safari ein.',
+    use: 'Über Tailscale verbinden',
+    hint: 'Safari gibt die Adresse nur frei, wenn du die Kamera erlaubst, auch auf dem Gerät bei dir. Aufgenommen wird dabei nichts.',
+    searching: 'Suche Tailscale …',
+    found: (address: string) => `Gefunden. Dieses Gerät hat die Adresse ${address}.`,
+    missing:
+      'Tailscale ist auf diesem Gerät nicht erreichbar. Schalte es in der App Tailscale ein und erlaube hier die Kamera.',
+  },
+
   common: {
     back: 'Zurück',
     stop: 'Beenden',
@@ -89,7 +101,7 @@ const de = {
 
   linkErrors: {
     'peer-connect-failed':
-      'Keine direkte Verbindung möglich. Verbinde beide Geräte mit demselben WLAN.',
+      'Keine direkte Verbindung möglich. Verbinde beide Geräte mit demselben WLAN. Falls du Tailscale nutzt, schalte es auf iPhone, iPad und Mac auch auf der Startseite dieser App ein.',
     'relay-failed':
       'Die Vermittlungsserver sind nicht erreichbar. Prüfe die Internetverbindung. Neuer Versuch läuft.',
     'decrypt-failed': 'Der Schlüssel passt nicht. Koppel die Geräte neu.',
@@ -472,6 +484,18 @@ const en: typeof de = {
     disclaimer: 'Experimental project, not a certified medical or safety device.',
   },
 
+  tailscale: {
+    title: 'Tailscale',
+    value: (on) => (on ? 'On' : 'Off'),
+    text: 'Only needed if you use the Tailscale app. The devices then find each other without the same Wi-Fi. Turn it on on every iPhone, iPad and Mac with Safari.',
+    use: 'Connect over Tailscale',
+    hint: 'Safari only reveals the address if you allow the camera, also on the device with you. Nothing is recorded.',
+    searching: 'Looking for Tailscale …',
+    found: (address) => `Found. The address of this device is ${address}.`,
+    missing:
+      'Tailscale is not reachable on this device. Turn it on in the Tailscale app and allow the camera here.',
+  },
+
   common: {
     back: 'Back',
     stop: 'Stop',
@@ -490,7 +514,8 @@ const en: typeof de = {
   },
 
   linkErrors: {
-    'peer-connect-failed': 'No direct connection possible. Connect both devices to the same Wi-Fi.',
+    'peer-connect-failed':
+      'No direct connection possible. Connect both devices to the same Wi-Fi. If you use Tailscale on an iPhone, iPad or Mac, also turn it on on the start page of this app.',
     'relay-failed':
       'The public servers that introduce the devices are not reachable. Check the internet connection. The app keeps trying.',
     'decrypt-failed': 'The key does not match. Pair the devices again.',
