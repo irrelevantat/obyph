@@ -42,6 +42,8 @@ export interface Settings {
   language: Language
   /** Of the running parent screen. */
   theme: Theme
+  /** Only asked for in browsers that hide the Tailscale address. */
+  tailscale: boolean
   /** Where this device stood last time, so the app opens there again. */
   place: Role | null
 }
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   light: DEFAULT_LIGHT,
   language: 'de',
   theme: 'night',
+  tailscale: false,
   place: null,
 }
 
@@ -83,6 +86,7 @@ const parsers: { [K in keyof Settings]: (value: unknown) => Settings[K] | null }
   light: parseLight,
   language: (value) => (isLanguage(value) ? value : null),
   theme: (value) => (isTheme(value) ? value : null),
+  tailscale: (value) => (isBool(value) ? value : null),
   place: (value) => (value === 'baby' || value === 'parent' ? value : null),
 }
 
