@@ -206,19 +206,3 @@ Manual, with an iPhone as the parent device, upright and on its side:
 - [ ] Turn off the baby device right after a sound and a movement, then end the alarm: the reason and
       „Jetzt neu verbinden“ are visible without scrolling, and nothing covers them. On its side, the
       facts stand to the left of them, clear of the camera cutout.
-
-## Tailscale
-
-Automated: the switch, its result, and that neither a missing Tailscale nor a denied camera stops the
-connection. What Safari does with the network cannot be automated.
-
-Manual, both devices in the same tailnet, one on mobile data and one on Wi-Fi:
-
-- [ ] iPhone: turning on "Tailscale" on the start page shows the address that the Tailscale app shows.
-- [ ] The same in the Home Screen app, and in Safari on a Mac.
-- [ ] With Tailscale turned off, it says that Tailscale is not reachable.
-- [ ] Baby iPhone and parent iPhone, both with the switch: they connect. Without the switch: note what happens.
-- [ ] Baby iPhone with the switch, parent on Android or in Chrome on a computer: they connect.
-- [ ] Baby on Android, parent iPhone with the switch: they connect.
-- [ ] The parent iPhone still plays the sound of the baby and the alarm loudly after the question for the camera.
-- [ ] Turn off Wi-Fi on the baby iPhone, so that it changes to mobile data: alarm, then reconnection.

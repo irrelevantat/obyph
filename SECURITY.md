@@ -18,11 +18,6 @@ details. This is a hobby project without guaranteed response times.
 Media and control messages use WebRTC's mandatory DTLS/SRTP encryption, directly between the two
 devices. No TURN server is configured, so media cannot take a detour.
 
-If the devices connect over Tailscale, Tailscale sees what it always sees, and without a direct path it
-passes the data through its own relay servers. They see only encrypted data. With "Tailscale" turned
-on in Safari, the app also opens a connection to `100.100.100.100`. Tailscale answers it on the device itself.
-If Tailscale is off, the attempt goes to the router or network operator and reveals nothing about the baby.
-
 ## What the devices store
 
 The parent device keeps up to eight past connections in `localStorage`: room ID, key, the identity of

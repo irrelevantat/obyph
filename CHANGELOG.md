@@ -33,9 +33,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
-- "Tailscale" on the start page, on iPhone, iPad and in Safari on a Mac: connects devices in the same
-  Tailscale network without the same Wi-Fi. It is off by default and shows the address it found. Other
-  browsers need no setting. Not yet confirmed on a real Apple device.
 - Past connections: the parent device lists up to eight baby devices and connects again with one tap,
   without the QR code. They can be named and removed. An existing pairing is in the list after the update.
 - Motion alarm on the parent device with a limit, minimum duration, a live measurement and its own

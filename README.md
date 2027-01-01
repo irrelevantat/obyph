@@ -71,20 +71,11 @@ light. "Technik" holds more experimental modes. [docs/NIGHT-MODE-TESTS.md](docs/
 **Other windows and tabs:** "Kleines Fenster öffnen" in the settings under "Bild" lets the picture float above everything
 else, in browsers with picture-in-picture (Chrome, Edge, Safari on a Mac). Keep the page itself open.
 
-**Without the same Wi-Fi, over Tailscale:** if both devices are in the same [Tailscale](https://tailscale.com/)
-network, the app can connect through it. Chrome, Edge and Android need no setting. On **every iPhone, iPad and Mac
-with Safari**, turn on "Tailscale" on the start page and allow the camera. The page then shows the Tailscale address of the
-device, or says that it found none. Safari may ask for the camera again when you connect, also on the
-parent device; nothing is recorded. If no address is found, choose an exit node in the Tailscale app on that
-device instead.
-
 The interface is German by default. The start page has a switch to English.
 
 ## Privacy model
 
-- Media is never relayed through or stored on any server. There is deliberately no TURN server. If you connect over
-  Tailscale, its own rules apply: without a direct path it uses its relay servers, which see only
-  encrypted data.
+- Media is never relayed through or stored on any server. There is deliberately no TURN server.
 - Nothing is recorded. The histories of noise and motion are numbers in memory and are gone when the
   monitoring ends.
 - `localStorage` holds only UI settings and the pairing data. On the parent device these are up to eight past
@@ -107,9 +98,7 @@ The interface is German by default. The start page has a switch to English.
   window, which the app cannot control: after a loss it may keep showing the last picture.
 - **No push notifications.** Alarms only work while the parent page is open.
 - **No TURN means some networks do not work.** With strict NATs, some mobile networks and guest
-  Wi-Fis no direct connection is possible. The same home Wi-Fi is the most reliable setup. Tailscale on
-  both devices is a way around it. On Apple devices this is new and not yet confirmed on a real one,
-  and Firefox is untested.
+  Wi-Fis no direct connection is possible. The same home Wi-Fi is the most reliable setup.
 - Discovery depends on public Nostr relays run by volunteers. An established connection does not
   need them any more; a reconnection does.
 - One baby device and one parent device per pairing, and one baby device at a time.

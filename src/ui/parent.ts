@@ -32,7 +32,6 @@ import {
   saveSettings,
   type Settings,
 } from '../storage'
-import { hidesTailnet, prepareTailnet } from '../tailnet'
 import { THEMES } from '../theme'
 import { WakeLock } from '../wakelock'
 import { Watchdog } from '../watchdog'
@@ -255,7 +254,6 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     const viewProblem = notice('wait')
     const wakeNotice = notice('wait')
     const identityNotice = notice('wait')
-    const tailscaleNotice = notice('wait')
 
     const video = h('video', {
       autoplay: true,
@@ -732,7 +730,6 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
       ...floating.notices,
       wakeNotice.element,
       identityNotice.element,
-      tailscaleNotice.element,
     ]
     const screen = watchScreen({
       stage: picture.element,
@@ -770,15 +767,7 @@ export const parentScreen = (root: HTMLElement, goHome: () => void): (() => void
     showView()
     play()
     waitForPartner()
-    const startLink = async () => {
-      if (settings.tailscale && hidesTailnet()) {
-        const address = await prepareTailnet(false)
-        if (disposed) return
-        tailscaleNotice.set(address ? null : t.tailscale.missing)
-      }
-      link.start()
-    }
-    void startLink()
+    link.start()
 
     return () => {
       disposed = true
