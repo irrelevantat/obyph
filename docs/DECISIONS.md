@@ -70,8 +70,6 @@ Choices made during implementation that the [concept](CONCEPT.md) leaves open, a
 | 64  | The parent device turns the picture with the style sheet and stores the turn with the connection.                                                                                                | A phone with locked rotation films sideways, and each baby device stands in its own way. Nothing has to be sent or computed. The small window can only show the stream as it arrives, and says so.                                                                                                                               |
 | 65  | The fresher the last sound or movement, the bigger it is shown, with steps at 2 and 30 minutes. The order is fixed. What cannot be measured does not fade.                                       | „Kein Geräusch seit 14:29 Uhr“ looked as important as a movement 10 seconds ago. A line that jumps to the top would have to be searched for.                                                                                                                                                                                     |
 | 66  | Without a picture the reason leaves as much room as the facts really need. On a phone on its side it stands beside them, not above.                                                              | Two fresh lines are about 150px high. Above them, „Jetzt neu verbinden“ was out of sight in a scrolling area, with no hint that it is there.                                                                                                                                                                                     |
-| 67  | Safari gets a switch that makes it offer the Tailscale address: ask for the camera once, then open a WebRTC TCP connection to `100.100.100.100`, a service of Tailscale on the device itself.    | WebKit offers only the interface of the default route, plus that of an RTC TCP connection once the page may capture. The `turn:` URL only makes it connect: Trystero gets no TURN server. WebKit refuses the microphone in the audio session `playback`.                                                                         |
-| 68  | No field for typing in a Tailscale address.                                                                                                                                                      | WebKit binds its sockets to the address of the default route, so an extra candidate would name an address on which nothing listens.                                                                                                                                                                                              |
 
 ## Open questions
 
@@ -87,9 +85,5 @@ Choices made during implementation that the [concept](CONCEPT.md) leaves open, a
   offer and wait for up to about a minute and a half. A reload helps at once. Measured with the real relays:
   3 of 12 returns after a few seconds took longer than 30 seconds, and none of 8 after 65 seconds. A
   fix belongs into `src/room.ts` or Trystero.
-- **Tailscale in Safari** (decision 67) is derived from the source of WebKit and unverified on a device.
-  Measured with two Chromium browsers that share nothing but a network like Tailscale's: they connect, because the baby
-  device offers its Tailscale address. If it does not, they fail with "Keine direkte Verbindung möglich". If Tailscale
-  is the default route, as with an exit node, they connect again.
 - **Behaviour on iOS** is unverified: the N4 worker path, camera recovery after interruptions, long
   runs, and the gestures on the picture. See [TESTING.md](TESTING.md).

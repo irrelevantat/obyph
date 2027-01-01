@@ -4,23 +4,10 @@ import {
   forgetAllConnections,
   loadConnections,
   loadPairing,
-  loadSettings,
   savePairing,
-  saveSettings,
   type Role,
 } from '../storage'
-import { findTailnet, hidesTailnet } from '../tailnet'
-import {
-  button,
-  linkButton,
-  note,
-  notice,
-  roleDoor,
-  screenName,
-  toggle,
-  topBar,
-  tray,
-} from './components'
+import { button, linkButton, note, notice, roleDoor, screenName, topBar, tray } from './components'
 import { h, noop } from './dom'
 import { useDeviceTheme } from './theme'
 
@@ -28,46 +15,6 @@ const statusOf = (role: Role): string => {
   if (role === 'baby') return loadPairing('baby')?.pin === undefined ? '' : t.home.paired
   const { length } = loadConnections()
   return length === 0 ? '' : t.home.connections(length)
-}
-
-/** One switch for both places. It looks for the address at once, so the device checks itself. */
-const tailscaleTray = (): HTMLElement => {
-  const searching = notice('plain')
-  const found = notice('watch')
-  const missing = notice('wait')
-  let run = 0
-  const show = async (on: boolean) => {
-    const current = ++run
-    setValue(t.tailscale.value(on))
-    searching.set(on ? t.tailscale.searching : null)
-    found.set(null)
-    missing.set(null)
-    if (!on) return
-    const address = await findTailnet().catch(() => null)
-    if (current !== run) return
-    searching.set(null)
-    if (address) found.set(t.tailscale.found(address))
-    else missing.set(t.tailscale.missing)
-  }
-  const { tailscale } = loadSettings()
-  const { element, setValue } = tray(
-    { title: t.tailscale.title, openLabel: t.common.change, closeLabel: t.common.done },
-    h('p', { className: 'body' }, t.tailscale.text),
-    toggle({
-      label: t.tailscale.use,
-      hint: t.tailscale.hint,
-      checked: tailscale,
-      onChange: (on) => {
-        saveSettings({ tailscale: on })
-        void show(on)
-      },
-    }),
-    searching.element,
-    found.element,
-    missing.element,
-  )
-  setValue(t.tailscale.value(tailscale))
-  return element
 }
 
 export const homeScreen = (
@@ -130,7 +77,6 @@ export const homeScreen = (
         'div',
         { className: 'ob-pile ob-doors ob-bottom' },
         ...doors.map(({ element }) => element),
-        hidesTailnet() && tailscaleTray(),
         manage.element,
       ),
     ),
